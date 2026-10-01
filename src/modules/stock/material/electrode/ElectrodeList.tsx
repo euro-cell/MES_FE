@@ -40,7 +40,7 @@ export default function ElectrodeList() {
   const [histories, setHistories] = useState<MaterialHistory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [includeZeroStock, setIncludeZeroStock] = useState(false);
+  const [includeZeroStock, setIncludeZeroStock] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
