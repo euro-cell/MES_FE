@@ -414,3 +414,98 @@ Proto2/Proto3 정리 후, Proto3(iframe 없이 npm 단일 트리로 직접 렌�
 대체할 실사용 후보로서 기능적 결함이 없음을 추가로 확인했다. 남은 것은 여전히
 CLI 자체 버그(산점도, 폰트 매핑)뿐이며 이건 SDK를 어느 쪽으로 쓰든 동일하게
 남는 문제다.
+
+## CLI 0.7.1 실제 업그레이드 재검증 (2026-11-23)
+
+2026-08-31 이후 Stan으로부터 추가 답변 없이 약 3개월간 대기 상태였다가, CLI
+버전을 다시 확인해보니 로컬 설치본은 `0.4.4`에 머물러 있고 npm `latest`는
+`0.7.1`까지 올라가 있었다. 체인지로그만으로는 버그 수정 여부를 확신할 수
+없어, 실제로 0.7.1을 설치해 동일 테스트 파일로 재검증했다.
+
+### 프론트 SDK 1.6.0 업그레이드 (별건)
+
+- `@univerjs/core`, `@univerjs/presets`, `preset-sheets-core`,
+  `preset-sheets-drawing`, `preset-sheets-advanced`, `@univerjs-pro/license`를
+  `1.0.0-beta.2` → `1.6.0`으로 실제 업그레이드. TypeScript 호환성 문제 없음,
+  redi 중복 로드 재발 없음(물리 설치 1개 유지).
+- 라이선스가 만료된 상태(`ud` 필드 디코딩 결과 2026-09-22 만료 확인)라
+  워터마크 재현은 당연한 결과. 새 콘솔 에러 2건 발견(치명적이지 않음,
+  렌더링엔 영향 없음):
+  - `ResourceManagerService loadResources error TypeError: Cannot convert
+    undefined or null to object` (`univer.createUnit()` 호출 지점)
+  - `The chart header configuration is invalid or unavailable.` (산점도 차트
+    개수만큼, OQC 파일 기준 3회 반복 — 기존에 "빈 상태 UI"로 보이던 증상이
+    콘솔 경고로 형태만 바뀐 것으로 추정, 근본 원인은 동일)
+- 백엔드의 `univer-cli`(별도 버전 체계, 이번 업그레이드와 무관)가 그대로라,
+  workbookData 응답이 바이트 단위로 완전히 동일함을 실측 확인(폰트 매핑 버그
+  수치까지 정확히 일치) — 프론트 SDK 버전은 CLI import 버그와 무관하다는 걸
+  재확인.
+
+### CLI 0.7.1 설치 과정에서 겪은 문제
+
+- 전역 npm prefix 혼란: `C:\Program Files\nodejs`가 nvm(Windows, Author
+  Software 배포판)이 관리하는 symlink였고, `AppData\Roaming\npm`에 남아있던
+  구버전 shim이 PATH상 먼저 잡혀 `univer --version`이 계속 `0.4.4`로 나옴.
+  Roaming\npm의 구버전 shim/모듈 직접 삭제 후 해결.
+- **daemon 기동 실패(`DAEMON_START_TIMEOUT`), 진짜 원인은 신규 라이선스 키
+  요구사항**: daemon 진입 스크립트(`dist/daemon.js`)를 직접 node로 실행해
+  에러 메시지를 추적한 결과, 로컬 CLI config(`univerRuntime.license`)에
+  저장돼 있던 실제 Eurocell 라이선스가 **기본값이 아닌 라이선스가 설정되면
+  `univerRuntime.licenseKey`(`UNIVER_LICENSE_KEY`)가 반드시 있어야 한다**는
+  0.7.1의 새 요구사항에 걸려 `CONFIG_INVALID_VALUE` 에러로 daemon 자체가
+  기동을 거부하고 있었던 것. `univer config unset univerRuntime.license`로
+  config를 비워 내장 기본(개발자) 라이선스로 fallback시키자 daemon이 정상
+  기동함. **0.4.4에는 없던 요구사항이며, 기존 라이선스엔 대응되는 키가 없어
+  더 이상 그 라이선스로 CLI를 못 쓰는 상태 — Stan에게 리포트 완료(아래).**
+
+### 버그 재검증 결과 (OQC/IQC 테스트 파일, 백엔드와 동일한
+`import` → `worktree add` → `execute 'workbook.save()'` 파이프라인 사용)
+
+- **한글 폰트 매핑: 미해결.** 282개 스타일이 여전히 `ff: "Aptos Narrow"`로
+  하드코딩. 추가로 `_fontScheme` 메타데이터 필드 자체가 0.7.1 스키마에서
+  완전히 제거되어, 우회 식별 수단도 사라짐(단, 프론트 코드가 이 필드에
+  의존한 적은 없어서 당장 영향은 없음).
+- **산점도 차트: 미해결.** `chartType: 64`(scatter) 차트 전수(9개) 전부
+  `scatterMapping` 필드 여전히 누락. 0.4.4와 동일.
+- **이미지 스케일(`editAs="oneCell"`): 해결 확인.** 원본 xlsx의
+  `twoCellAnchor editAs="oneCell"` 45개 전수 검사 결과, CLI 추출 데이터의
+  `transform.scaleX/scaleY`가 전부 1이고 EMU→px 환산값이 원본
+  `<a:ext cx/cy>`와 정확히 일치. Proto3 실제 브라우저 렌더링으로도 재확인
+  (이미지가 셀 범위에 맞게 정상 비율로 표시됨).
+- **OLE 임베디드 객체(PDF): 해결 확인.** CLI 추출 단계에서 OLE 객체 5건
+  전부 `status: "ready"`로 PDF 바이너리 데이터까지 정상 포함. Proto3 실제
+  브라우저 렌더링에서도 빨간 PDF 아이콘 + 파일명으로 정상 표시되고
+  Preview/Download/Rename/Delete 메뉴까지 동작 확인(기존엔 아이콘조차 안
+  떴던 문제).
+
+### 신규 발견 (CLI 쪽 회귀 + 우리 쪽 통합 버그)
+
+- **CLI shim 엔트리 경로 변경으로 백엔드 연동이 깨짐**: 전역 설치되는
+  `.cmd` shim이 가리키는 실제 스크립트 경로가 0.4.4의
+  `node_modules\univer-cli\bin\univer.js`에서 0.7.1의
+  `node_modules\univer-cli\dist\bin.js`로 바뀜. `UniverCliService`
+  (`resolveUniverCommand`, `univer-cli.service.ts:44`)가 구버전 경로만
+  매칭하는 정규식을 쓰고 있어서, 실제로는 CLI가 설치돼 있는데도 "Univer
+  CLI가 설치되어 있지 않습니다" 에러가 났다. **검증 목적으로 정규식을
+  신구 경로 둘 다 매칭하도록 임시 수정**(`bin\\univer|dist\\bin` 중 하나
+  매치, TODO 주석 포함) — 아직 정식 PR은 아님, 버전 전환을 어떻게 가져갈지
+  결정 후 정리 필요.
+- 위 라이선스 키 요구사항, shim 경로 변경 둘 다 Stan에게 리포트 완료
+  (2026-11-23, Discord DM). 기존 버그 수정 확인/미해결 내역과 함께
+  전달했고, 추가로 새 요금제(Freemium/Business/Enterprise) 관련 라이선싱
+  문의(사내 전용·비상업 사용이 어느 티어에 해당하는지)도 같이 보냄 — 답변
+  대기 중.
+
+### 결론 (2026-11-23 기준 최신)
+
+- CLI 0.7.1에서 이미지 스케일, OLE 버그는 해결 확인. 폰트 매핑, 산점도
+  버그는 여전히 미해결.
+- CLI 신버전이 라이선스 키를 추가로 요구하게 되면서, 기존에 받았던 임시
+  라이선스로는 더 이상 CLI를 못 쓰는 상태가 됨 — 단순 버그 수정 확인을
+  넘어 **라이선싱 자체를 다시 정리해야 하는 상황**으로 바뀜.
+- Stan 답변(라이선스 조건/비용)에 따라 다음 방향 결정 예정:
+  (a) 무료로 내부용 인정되면 현 구조 유지, (b) 유료인데 감당 가능하면 결제
+  후 유지, (c) 비용 부담되면 자체 구현(SheetJS 파싱 + 직접 렌더링/차트) 검토
+  — 단, 자체 구현은 엑셀 포맷 복잡도(테마 폰트, OLE, 차트별 매핑 등)를
+  감안할 때 범위를 크게 좁히지 않으면 상당한 개발 공수가 예상된다는 점을
+  전제로 함.
