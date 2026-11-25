@@ -1,0 +1,188 @@
+import { useMemo } from 'react';
+import type { CSSProperties } from 'react';
+import type { Proto4Border, Proto4Cell, Proto4CellStyle, Proto4Run, Proto4Sheet } from './types';
+
+const GRIDLINE = '1px solid #e3e3e3';
+const PT_TO_PX = 96 / 72;
+
+const BORDER_CSS: Record<string, string> = {
+  thin: '1px solid',
+  medium: '2px solid',
+  thick: '3px solid',
+  dashed: '1px dashed',
+  dotted: '1px dotted',
+  double: '3px double',
+  hair: '1px dotted',
+  mediumDashed: '2px dashed',
+  dashDot: '1px dashed',
+  mediumDashDot: '2px dashed',
+  dashDotDot: '1px dashed',
+  mediumDashDotDot: '2px dashed',
+  slantDashDot: '2px dashed',
+};
+
+const ALIGN_CSS: Record<string, CSSProperties['textAlign']> = {
+  left: 'left',
+  right: 'right',
+  center: 'center',
+  centerContinuous: 'center',
+  fill: 'left',
+  justify: 'justify',
+  distributed: 'justify',
+};
+
+function borderToCss(border: Proto4Border | null): string {
+  if (!border) return GRIDLINE;
+  return `${BORDER_CSS[border.style] ?? '1px solid'} ${border.color}`;
+}
+
+const EMPTY_CELL_CSS: CSSProperties = {
+  fontSize: '11pt',
+  borderTop: GRIDLINE,
+  borderRight: GRIDLINE,
+  borderBottom: GRIDLINE,
+  borderLeft: GRIDLINE,
+};
+
+function effectiveAlign(style: Proto4CellStyle, cell: Proto4Cell): CSSProperties['textAlign'] {
+  if (style.align) return ALIGN_CSS[style.align] ?? 'left';
+  if (cell.k === 'n') return 'right';
+  if (cell.k === 'c') return 'center';
+  return 'left';
+}
+
+function cellCss(style: Proto4CellStyle, cell: Proto4Cell): CSSProperties {
+  const decorations = [style.underline ? 'underline' : '', style.strike ? 'line-through' : ''].filter(Boolean).join(' ');
+
+  return {
+    fontFamily: style.fontFamily,
+    fontSize: `${style.fontSize}pt`,
+    fontWeight: style.bold ? 700 : 400,
+    fontStyle: style.italic ? 'italic' : 'normal',
+    textDecoration: decorations || 'none',
+    color: style.color,
+    backgroundColor: style.fill ?? undefined,
+    textAlign: effectiveAlign(style, cell),
+    verticalAlign: style.vAlign === 'top' ? 'top' : style.vAlign === 'middle' ? 'middle' : 'bottom',
+    whiteSpace: style.wrap ? 'pre-wrap' : 'nowrap',
+    borderTop: borderToCss(style.borderTop),
+    borderRight: borderToCss(style.borderRight),
+    borderBottom: borderToCss(style.borderBottom),
+    borderLeft: borderToCss(style.borderLeft),
+  };
+}
+
+function runCss(run: Proto4Run): CSSProperties {
+  const decorations = [run.u ? 'underline' : '', run.st ? 'line-through' : ''].filter(Boolean).join(' ');
+  return {
+    fontWeight: run.b ? 700 : undefined,
+    fontStyle: run.i ? 'italic' : undefined,
+    textDecoration: decorations || undefined,
+    color: run.color,
+    fontSize: run.size ? `${run.size}pt` : undefined,
+  };
+}
+
+// 한글/한자 등 전각 문자는 글자 크기만큼, 그 외는 0.55배로 어림해 텍스트 폭을 추정한다.
+function estimateTextWidth(text: string, fontSizePt: number): number {
+  const px = fontSizePt * PT_TO_PX;
+  let width = 0;
+  for (const ch of text) width += ch.charCodeAt(0) >= 0x2e80 ? px : px * 0.55;
+  return width + 8;
+}
+
+interface SheetGridProps {
+  sheet: Proto4Sheet;
+  styles: Proto4CellStyle[];
+}
+
+export default function SheetGrid({ sheet, styles }: SheetGridProps) {
+  const { cellMap, mergeMap, covered, overflowSpan } = useMemo(() => {
+    const colCount = sheet.colCount;
+    const cellMap = new Map<number, Proto4Cell>();
+    for (const cell of sheet.cells) cellMap.set(cell.r * colCount + cell.c, cell);
+
+    const mergeMap = new Map<number, { rowSpan: number; colSpan: number }>();
+    const covered = new Set<number>();
+    for (const m of sheet.merges) {
+      mergeMap.set(m.r * colCount + m.c, { rowSpan: m.rowSpan, colSpan: m.colSpan });
+      for (let r = m.r; r < m.r + m.rowSpan; r++) {
+        for (let c = m.c; c < m.c + m.colSpan; c++) {
+          if (r !== m.r || c !== m.c) covered.add(r * colCount + c);
+        }
+      }
+    }
+
+    // Excel은 줄바꿈 없는 왼쪽 정렬 텍스트가 길면 오른쪽의 빈 셀 위로 넘쳐 보인다. colSpan으로 흉내 낸다.
+    const overflowSpan = new Map<number, number>();
+    for (const cell of sheet.cells) {
+      const key = cell.r * colCount + cell.c;
+      const style = styles[cell.s];
+      if (cell.k !== 's' || cell.v === '' || style.wrap || mergeMap.has(key)) continue;
+      if (effectiveAlign(style, cell) !== 'left') continue;
+
+      let need = estimateTextWidth(cell.v, style.fontSize) - sheet.colWidths[cell.c];
+      let next = cell.c + 1;
+      while (need > 0 && next < colCount) {
+        const nextKey = cell.r * colCount + next;
+        if (cellMap.has(nextKey) || covered.has(nextKey) || mergeMap.has(nextKey)) break;
+        need -= sheet.colWidths[next];
+        next++;
+      }
+      if (next > cell.c + 1) {
+        overflowSpan.set(key, next - cell.c);
+        for (let c = cell.c + 1; c < next; c++) covered.add(cell.r * colCount + c);
+      }
+    }
+
+    return { cellMap, mergeMap, covered, overflowSpan };
+  }, [sheet, styles]);
+
+  const totalWidth = sheet.colWidths.reduce((sum, w) => sum + w, 0);
+
+  return (
+    <table style={{ borderCollapse: 'collapse', tableLayout: 'fixed', width: totalWidth }}>
+      <colgroup>
+        {sheet.colWidths.map((w, c) => (
+          <col key={c} style={{ width: w }} />
+        ))}
+      </colgroup>
+      <tbody>
+        {sheet.rowHeights.map((h, r) => (
+          <tr key={r} style={{ height: h, display: h === 0 ? 'none' : undefined }}>
+            {sheet.colWidths.map((_, c) => {
+              const key = r * sheet.colCount + c;
+              if (covered.has(key)) return null;
+
+              const cell = cellMap.get(key);
+              const merge = mergeMap.get(key);
+              const css: CSSProperties = cell ? cellCss(styles[cell.s], cell) : EMPTY_CELL_CSS;
+
+              return (
+                <td
+                  key={c}
+                  rowSpan={merge?.rowSpan}
+                  colSpan={merge?.colSpan ?? overflowSpan.get(key)}
+                  style={{
+                    padding: '0 3px',
+                    overflow: 'hidden',
+                    textOverflow: 'clip',
+                    ...css,
+                  }}
+                >
+                  {cell?.runs
+                    ? cell.runs.map((run, i) => (
+                        <span key={i} style={runCss(run)}>
+                          {run.t}
+                        </span>
+                      ))
+                    : cell?.v}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
