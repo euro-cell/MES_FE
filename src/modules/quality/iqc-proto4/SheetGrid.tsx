@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Proto4Border, Proto4Cell, Proto4CellStyle, Proto4Run, Proto4Sheet } from './types';
 
@@ -52,7 +52,9 @@ function effectiveAlign(style: Proto4CellStyle, cell: Proto4Cell): CSSProperties
 }
 
 function cellCss(style: Proto4CellStyle, cell: Proto4Cell): CSSProperties {
-  const decorations = [style.underline ? 'underline' : '', style.strike ? 'line-through' : ''].filter(Boolean).join(' ');
+  const decorations = [style.underline ? 'underline' : '', style.strike ? 'line-through' : '']
+    .filter(Boolean)
+    .join(' ');
 
   return {
     fontFamily: style.fontFamily,
@@ -94,9 +96,10 @@ function estimateTextWidth(text: string, fontSizePt: number): number {
 interface SheetGridProps {
   sheet: Proto4Sheet;
   styles: Proto4CellStyle[];
+  images: string[];
 }
 
-export default function SheetGrid({ sheet, styles }: SheetGridProps) {
+export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
   const { cellMap, mergeMap, covered, overflowSpan } = useMemo(() => {
     const colCount = sheet.colCount;
     const cellMap = new Map<number, Proto4Cell>();
@@ -105,7 +108,10 @@ export default function SheetGrid({ sheet, styles }: SheetGridProps) {
     const mergeMap = new Map<number, { rowSpan: number; colSpan: number }>();
     const covered = new Set<number>();
     for (const m of sheet.merges) {
-      mergeMap.set(m.r * colCount + m.c, { rowSpan: m.rowSpan, colSpan: m.colSpan });
+      mergeMap.set(m.r * colCount + m.c, {
+        rowSpan: m.rowSpan,
+        colSpan: m.colSpan,
+      });
       for (let r = m.r; r < m.r + m.rowSpan; r++) {
         for (let c = m.c; c < m.c + m.colSpan; c++) {
           if (r !== m.r || c !== m.c) covered.add(r * colCount + c);
@@ -140,49 +146,98 @@ export default function SheetGrid({ sheet, styles }: SheetGridProps) {
 
   const totalWidth = sheet.colWidths.reduce((sum, w) => sum + w, 0);
 
+  // 테두리 등으로 행이 지정 높이보다 조금씩 커지므로, 실제 렌더된 행 위치로 이미지 y를 보정한다.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const [rowTops, setRowTops] = useState<number[] | null>(null);
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    const body = bodyRef.current;
+    if (!wrap || !body) return;
+    const base = wrap.getBoundingClientRect().top;
+    const tops = Array.from(body.rows, (row) => row.getBoundingClientRect().top - base);
+    tops.push(body.getBoundingClientRect().bottom - base);
+    setRowTops(tops);
+  }, [sheet, styles]);
+
+  const toActualY = (y: number): number => {
+    if (!rowTops) return y;
+    let cum = 0;
+    for (let r = 0; r < sheet.rowHeights.length; r++) {
+      const next = cum + sheet.rowHeights[r];
+      if (y < next) return rowTops[r] + (y - cum);
+      cum = next;
+    }
+    return rowTops[sheet.rowHeights.length] + (y - cum);
+  };
+
   return (
-    <table style={{ borderCollapse: 'collapse', tableLayout: 'fixed', width: totalWidth }}>
-      <colgroup>
-        {sheet.colWidths.map((w, c) => (
-          <col key={c} style={{ width: w }} />
-        ))}
-      </colgroup>
-      <tbody>
-        {sheet.rowHeights.map((h, r) => (
-          <tr key={r} style={{ height: h, display: h === 0 ? 'none' : undefined }}>
-            {sheet.colWidths.map((_, c) => {
-              const key = r * sheet.colCount + c;
-              if (covered.has(key)) return null;
+    <div ref={wrapRef} style={{ position: 'relative', width: totalWidth }}>
+      <table
+        style={{
+          borderCollapse: 'collapse',
+          tableLayout: 'fixed',
+          width: totalWidth,
+        }}
+      >
+        <colgroup>
+          {sheet.colWidths.map((w, c) => (
+            <col key={c} style={{ width: w }} />
+          ))}
+        </colgroup>
+        <tbody ref={bodyRef}>
+          {sheet.rowHeights.map((h, r) => (
+            <tr key={r} style={{ height: h, display: h === 0 ? 'none' : undefined }}>
+              {sheet.colWidths.map((_, c) => {
+                const key = r * sheet.colCount + c;
+                if (covered.has(key)) return null;
 
-              const cell = cellMap.get(key);
-              const merge = mergeMap.get(key);
-              const css: CSSProperties = cell ? cellCss(styles[cell.s], cell) : EMPTY_CELL_CSS;
+                const cell = cellMap.get(key);
+                const merge = mergeMap.get(key);
+                const css: CSSProperties = cell ? cellCss(styles[cell.s], cell) : EMPTY_CELL_CSS;
 
-              return (
-                <td
-                  key={c}
-                  rowSpan={merge?.rowSpan}
-                  colSpan={merge?.colSpan ?? overflowSpan.get(key)}
-                  style={{
-                    padding: '0 3px',
-                    overflow: 'hidden',
-                    textOverflow: 'clip',
-                    ...css,
-                  }}
-                >
-                  {cell?.runs
-                    ? cell.runs.map((run, i) => (
-                        <span key={i} style={runCss(run)}>
-                          {run.t}
-                        </span>
-                      ))
-                    : cell?.v}
-                </td>
-              );
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+                return (
+                  <td
+                    key={c}
+                    rowSpan={merge?.rowSpan}
+                    colSpan={merge?.colSpan ?? overflowSpan.get(key)}
+                    style={{
+                      padding: '0 3px',
+                      overflow: 'hidden',
+                      textOverflow: 'clip',
+                      ...css,
+                    }}
+                  >
+                    {cell?.runs
+                      ? cell.runs.map((run, i) => (
+                          <span key={i} style={runCss(run)}>
+                            {run.t}
+                          </span>
+                        ))
+                      : cell?.v}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {sheet.images.map((im, i) => (
+        <img
+          key={i}
+          src={images[im.img]}
+          alt=''
+          draggable={false}
+          style={{
+            position: 'absolute',
+            left: im.x,
+            top: toActualY(im.y),
+            width: im.w,
+            height: toActualY(im.y + im.h) - toActualY(im.y),
+            pointerEvents: 'none',
+          }}
+        />
+      ))}
+    </div>
   );
 }
