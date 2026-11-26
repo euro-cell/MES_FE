@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import ChartBox from './ChartBox';
 import type { Proto4Border, Proto4Cell, Proto4CellStyle, Proto4Run, Proto4Sheet } from './types';
 
 const GRIDLINE = '1px solid #e3e3e3';
@@ -161,7 +162,8 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
   }, [sheet, styles]);
 
   const toActualY = (y: number): number => {
-    if (!rowTops) return y;
+    // 시트를 바꾼 직후의 첫 렌더에는 이전 시트의 측정값이 남아 있을 수 있다.
+    if (rowTops?.length !== sheet.rowHeights.length + 1) return y;
     let cum = 0;
     for (let r = 0; r < sheet.rowHeights.length; r++) {
       const next = cum + sheet.rowHeights[r];
@@ -237,6 +239,20 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
             pointerEvents: 'none',
           }}
         />
+      ))}
+      {sheet.charts.map((chart, i) => (
+        <div
+          key={`${sheet.name}-chart-${i}`}
+          style={{
+            position: 'absolute',
+            left: chart.x,
+            top: toActualY(chart.y),
+            width: chart.w,
+            height: toActualY(chart.y + chart.h) - toActualY(chart.y),
+          }}
+        >
+          <ChartBox chart={chart} />
+        </div>
       ))}
     </div>
   );
