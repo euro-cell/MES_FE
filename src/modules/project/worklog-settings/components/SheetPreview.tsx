@@ -1,11 +1,46 @@
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import styles from '../../../../styles/project/worklog-settings/WorklogSettings.module.css';
 import { columnName, getMergeInfo, mappingLabel } from '../cellUtils';
-import type { Mapping, PreviewSheet, WorklogField } from '../worklogSettingsTypes';
+import type { Mapping, PreviewCell, PreviewSheet, WorklogField } from '../worklogSettingsTypes';
 
 /** ExcelJS 기본값. 열 너비는 문자 수, 행 높이는 pt 단위 */
 const DEFAULT_COL_WIDTH = 8.43;
 const DEFAULT_ROW_HEIGHT = 15;
+
+const JUSTIFY = { top: 'flex-start', middle: 'center', bottom: 'flex-end' } as const;
+
+/** Excel 서식을 칸(td)과 내용(button) 스타일로 변환 */
+function toCellStyles(cell: PreviewCell | undefined, highlighted: boolean, nextIsEmpty: boolean) {
+  const style = cell?.style ?? {};
+  const td: CSSProperties = {
+    // 매칭, 수식 표시 색이 가려지지 않게 한다.
+    backgroundColor: highlighted ? undefined : style.bg,
+    borderTop: style.border?.top,
+    borderRight: style.border?.right,
+    borderBottom: style.border?.bottom,
+    borderLeft: style.border?.left,
+  };
+  // 정렬 지정이 없으면 Excel처럼 숫자는 오른쪽, 세로는 아래
+  const align = style.align ?? (typeof cell?.value === 'number' ? 'right' : 'left');
+  // 줄 바꿈이 없는 왼쪽 정렬 글자는 Excel처럼 오른쪽 빈 칸으로 넘쳐 보인다.
+  const spills = !style.wrap && align === 'left' && nextIsEmpty && !!cell?.value;
+  const content: CSSProperties = {
+    color: style.color,
+    fontWeight: style.bold ? 700 : undefined,
+    fontStyle: style.italic ? 'italic' : undefined,
+    textDecoration: style.underline ? 'underline' : undefined,
+    fontSize: `${style.fontSize ?? 11}pt`,
+    textAlign: align,
+    justifyContent: JUSTIFY[style.valign ?? 'bottom'],
+    whiteSpace: style.wrap ? 'pre-wrap' : 'pre',
+    overflow: spills ? 'visible' : 'hidden',
+    // 옆 칸의 채우기 색에 가려지지 않게 한다.
+    zIndex: spills ? 1 : undefined,
+  };
+  // 넘친 글자 위를 클릭하면 아래 칸이 선택되게 한다.
+  const text: CSSProperties | undefined = spills ? { pointerEvents: 'none' } : undefined;
+  return { td, content, text };
+}
 
 interface SheetPreviewProps {
   sheet: PreviewSheet;
@@ -66,10 +101,20 @@ export default function SheetPreview({ sheet, mappings, fields, selected, onSele
                     ? `${address}: 수식 셀은 선택할 수 없습니다.`
                     : address;
 
+                const nextCol = col + (spans.get(address)?.colSpan ?? 1);
+                const nextIsEmpty = !cells.get(`${columnName(nextCol)}${row}`)?.value;
+                const cellStyles = toCellStyles(cell, !!matches || !!cell?.isFormula, nextIsEmpty);
+
                 return (
-                  <td key={address} {...spans.get(address)} className={className} title={title}>
-                    <button type='button' disabled={cell?.isFormula} aria-label={title} onClick={() => onSelect(address)}>
-                      {String(cell?.value ?? '')}
+                  <td key={address} {...spans.get(address)} className={className} style={cellStyles.td} title={title}>
+                    <button
+                      type='button'
+                      style={cellStyles.content}
+                      disabled={cell?.isFormula}
+                      aria-label={title}
+                      onClick={() => onSelect(address)}
+                    >
+                      <span style={cellStyles.text}>{String(cell?.value ?? '')}</span>
                       {matches && <span className={styles.cellTag}>{matches.map(m => mappingLabel(m, fields)).join(', ')}</span>}
                     </button>
                   </td>

@@ -77,10 +77,26 @@ export interface WorklogTemplate {
 
 export type WorklogTemplateSummary = WorklogTemplate & { worklogCount: number };
 
+export interface PreviewStyle {
+  bg?: string;
+  color?: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  /** pt */
+  fontSize?: number;
+  align?: 'left' | 'center' | 'right';
+  valign?: 'top' | 'middle' | 'bottom';
+  wrap?: boolean;
+  /** CSS border 값 */
+  border?: { top?: string; right?: string; bottom?: string; left?: string };
+}
+
 export interface PreviewCell {
   address: string;
   value: string | number | boolean | null;
   isFormula: boolean;
+  style?: PreviewStyle;
 }
 
 export interface PreviewSheet {
