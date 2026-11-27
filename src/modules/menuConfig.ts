@@ -68,4 +68,6 @@ export const MENU_CONFIG = {
       { title: '고객 코드 관리 대장', path: '/etc/customer' },
     ],
   },
+
+  barcode: { title: '바코드(자재)', path: '/barcode' },
 };

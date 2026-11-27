@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import type { ReactElement } from 'react';
 import BaseLayout from './layouts/BaseLayout';
@@ -16,13 +16,18 @@ const Plant = lazy(() => import('./modules/plant'));
 const Draw = lazy(() => import('./modules/draw'));
 const Etc = lazy(() => import('./modules/etc'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+// QR 테스트용 임시 페이지
+const QrLabelPage = lazy(() => import('./modules/qr-test/LabelPage'));
+const QrMobileMaterialPage = lazy(() => import('./modules/qr-test/MobileMaterialPage'));
 
 
 function ProtectedRoute({ children }: { children: ReactElement }) {
   const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) return <div>로딩 중...</div>;
-  if (!isAuthenticated) return <Navigate to='/login' replace />;
+  // 로그인 후 원래 화면(QR로 연 자재 화면 등)으로 돌아올 수 있게 경로를 넘긴다
+  if (!isAuthenticated) return <Navigate to='/login' replace state={{ from: location.pathname }} />;
 
   return children;
 }
@@ -132,6 +137,27 @@ function App() {
             <BaseLayout>
               <ProfilePage />
             </BaseLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* QR 테스트용 임시 페이지 */}
+      <Route
+        path={MENU_CONFIG.barcode.path}
+        element={
+          <ProtectedRoute>
+            <BaseLayout>
+              <QrLabelPage />
+            </BaseLayout>
+          </ProtectedRoute>
+        }
+      />
+      {/* 휴대폰에서 QR로 여는 화면 (레이아웃 없이 표시) */}
+      <Route
+        path={`${MENU_CONFIG.barcode.path}/:id`}
+        element={
+          <ProtectedRoute>
+            <QrMobileMaterialPage />
           </ProtectedRoute>
         }
       />

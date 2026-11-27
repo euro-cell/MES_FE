@@ -1,5 +1,5 @@
 import styles from '../styles/auth/auth.module.css';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { login } from '../api/auth/AuthService';
@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setAuth } = useAuth();
   const [employeeNumber, setEmployeeNumber] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +31,7 @@ export default function Login() {
     try {
       const data = await login(employeeNumber, password);
       setAuth(data.user);
-      navigate('/main', { replace: true });
+      navigate(location.state?.from ?? '/main', { replace: true });
     } catch (err: any) {
       const status = err.response?.status;
       const message = err.response?.data?.message;
