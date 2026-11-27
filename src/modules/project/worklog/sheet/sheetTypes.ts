@@ -1,0 +1,74 @@
+/** MES_BE src/modules/project/worklog-v2 응답 기준 타입 */
+import type { FieldType } from '../../worklog-settings/worklogSettingsTypes';
+
+export interface ProjectProcess {
+  code: string;
+  name: string;
+  types: string[];
+  hasActiveTemplate: boolean;
+}
+
+export interface ProjectProcesses {
+  projectId: number;
+  projectName: string;
+  formFactor: string | null;
+  processes: ProjectProcess[];
+}
+
+export interface FormField {
+  key: string;
+  label: string;
+  type: FieldType;
+  unit: string | null;
+  required: boolean;
+  options: string[] | null;
+  isSystem: boolean;
+  readonly: boolean;
+}
+
+export interface FormGroupField extends FormField {
+  /** 엑셀 칸이 있는 행 번호(0부터) */
+  repeatIndexes: number[];
+}
+
+export interface FormGroup {
+  key: string;
+  label: string;
+  maxCount: number;
+  fields: FormGroupField[];
+}
+
+export interface FormSection {
+  name: string;
+  fields: FormField[];
+  groups: FormGroup[];
+}
+
+export interface WorklogForm {
+  templateId: number;
+  version: number;
+  processCode: string;
+  projectId: number;
+  projectName: string;
+  sections: FormSection[];
+}
+
+export type SheetValues = Record<string, unknown>;
+
+export interface SheetWorklogSummary {
+  id: number;
+  processCode: string;
+  manufactureDate: string;
+  productionLot: string;
+  worker: string;
+  writer: string | null;
+  version: number;
+}
+
+export interface SheetWorklog {
+  id: number;
+  projectId: number;
+  processCode: string;
+  version: number;
+  values: SheetValues;
+}
