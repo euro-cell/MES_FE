@@ -13,8 +13,13 @@ export const getTemplate = async (id: number): Promise<ProcessTemplate | undefin
   return res.data;
 };
 
-export const createTemplate = async (name: string, formFactor: string): Promise<ProcessTemplate> => {
-  const res = await axios.post(`${API_BASE}/process-templates`, { name, formFactor, items: [] });
+/** 백엔드는 항목이 비어 있으면 거부하므로 생성할 때 항목을 함께 보낸다 */
+export const createTemplate = async (data: {
+  name: string;
+  formFactor: string;
+  items: Omit<ProcessTemplateItem, 'id'>[];
+}): Promise<ProcessTemplate> => {
+  const res = await axios.post(`${API_BASE}/process-templates`, data);
   return res.data;
 };
 

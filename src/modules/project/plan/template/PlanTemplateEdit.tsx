@@ -202,8 +202,7 @@ export default function PlanTemplateEdit() {
 
     try {
       if (isNew) {
-        const created = await createTemplate(name.trim(), formFactor.trim());
-        await saveTemplate(created.id, { name: name.trim(), formFactor: formFactor.trim(), items: payloadItems });
+        await createTemplate({ name: name.trim(), formFactor: formFactor.trim(), items: payloadItems });
       } else if (templateId) {
         await saveTemplate(templateId, { name: name.trim(), formFactor: formFactor.trim(), items: payloadItems });
       }
