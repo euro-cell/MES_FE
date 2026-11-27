@@ -1,0 +1,386 @@
+.page {
+  background: #fff;
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+}
+
+.page input,
+.page select,
+.page textarea {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.page input:read-only:not([type='checkbox']):not([type='file']),
+.page input:disabled,
+.page select:disabled {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 10px;
+}
+
+.header h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 10px;
+}
+
+.tab {
+  border: none;
+  background: none;
+  padding: 8px 14px;
+  cursor: pointer;
+  color: #64748b;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+}
+
+.activeTab {
+  color: #1d4ed8;
+  border-bottom-color: #1d4ed8;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.noteInput {
+  width: 280px;
+}
+
+.button,
+.primaryButton {
+  border-radius: 6px;
+  padding: 5px 10px;
+  margin-right: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+}
+
+.primaryButton {
+  border: 1px solid #1d4ed8;
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.button:disabled,
+.primaryButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.section {
+  margin-bottom: 18px;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th,
+.table td {
+  border: 1px solid #e2e8f0;
+  padding: 6px 8px;
+  text-align: center;
+  word-break: break-all;
+}
+
+.table th {
+  background: #f8fafc;
+}
+
+.hiddenRow {
+  color: #94a3b8;
+  background: #f8fafc;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 11px;
+}
+
+.draft {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.retired {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.hint {
+  color: #b45309;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  width: 420px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.errorBox {
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+  color: #991b1b;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.errorBox ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.errorBox button {
+  margin-left: 8px;
+  padding: 1px 8px;
+}
+
+.mappingLayout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.previewPane {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheetScroll {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid #e2e8f0;
+}
+
+.sheet {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sheet th {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.sheet td {
+  border: 1px solid #cbd5e1;
+  padding: 0;
+  height: inherit;
+  overflow: hidden;
+}
+
+.sheet td button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 18px;
+  border: none;
+  background: none;
+  padding: 1px 3px;
+  font-size: 11px;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow: hidden;
+  cursor: pointer;
+  color: inherit;
+}
+
+.sheet td button:disabled {
+  cursor: not-allowed;
+}
+
+.selectableCell:hover {
+  background: #eff6ff;
+}
+
+.formulaCell {
+  background: #e5e7eb;
+  color: #6b7280;
+}
+
+.mappedCell {
+  background: #bbf7d0;
+}
+
+.problemCell {
+  background: #fecaca;
+}
+
+.selectedCell {
+  outline: 2px solid #1d4ed8;
+  outline-offset: -2px;
+}
+
+.cellTag {
+  display: block;
+  color: #166534;
+  font-weight: 700;
+}
+
+.sidePane {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.selection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.selection button {
+  margin-left: 8px;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.search {
+  width: 100%;
+}
+
+.fieldList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 45vh;
+  overflow-y: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+.fieldList button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fff;
+  padding: 6px 8px;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fieldList button:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.fieldList button:disabled {
+  cursor: default;
+  color: #64748b;
+}
+
+.cellName {
+  color: #166534;
+  font-weight: 700;
+}
+
+.unmapped {
+  color: #b45309;
+}
+
+.expandForm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 8px;
+}

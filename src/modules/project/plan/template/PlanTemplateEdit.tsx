@@ -5,6 +5,7 @@ import type { ProcessTemplateItem } from '../PlanTypes';
 import { getTemplate, createTemplate, saveTemplate } from './templateApi';
 import { MOCK_TEMPLATES } from './mockTemplates';
 import { getErrorMessage } from '../../../../api/errorHandler';
+import { useWorklogProcesses } from '../../worklog-settings/queries';
 
 const GROUP_OPTIONS = ['Electrode', 'Cell Assembly', 'Cell Formation'];
 const BATTERY_TYPE_OPTIONS = ['파우치형', '원통형'];
@@ -14,6 +15,7 @@ interface EditableItem {
   group: string;
   name: string;
   hasTypes: boolean;
+  processCode: string | null;
 }
 
 interface EditRow {
@@ -23,6 +25,7 @@ interface EditRow {
   name: string;
   type: string | null;
   hasTypes: boolean;
+  processCode: string | null;
 }
 
 let tempKeySeq = 0;
@@ -32,7 +35,17 @@ const nextKey = () => `new-${tempKeySeq++}`;
 const toEditRows = (items: EditableItem[]): EditRow[] =>
   items.flatMap((item, itemIndex): EditRow[] => {
     if (!item.hasTypes) {
-      return [{ itemKey: item.key, itemIndex, group: item.group, name: item.name, type: null, hasTypes: false }];
+      return [
+        {
+          itemKey: item.key,
+          itemIndex,
+          group: item.group,
+          name: item.name,
+          type: null,
+          hasTypes: false,
+          processCode: item.processCode,
+        },
+      ];
     }
     return ['Anode', 'Cathode'].map(type => ({
       itemKey: item.key,
@@ -41,6 +54,7 @@ const toEditRows = (items: EditableItem[]): EditRow[] =>
       name: item.name,
       type,
       hasTypes: true,
+      processCode: item.processCode,
     }));
   });
 
@@ -74,11 +88,12 @@ export default function PlanTemplateEdit() {
   const { id } = useParams<{ id: string }>();
   const isNew = id === 'new';
   const templateId = isNew ? null : Number(id);
+  const { data: processes = [] } = useWorklogProcesses();
 
   const [name, setName] = useState('');
   const [formFactor, setFormFactor] = useState('');
   const [items, setItems] = useState<EditableItem[]>(() =>
-    isNew ? GROUP_OPTIONS.map(group => ({ key: nextKey(), group, name: '', hasTypes: false })) : [],
+    isNew ? GROUP_OPTIONS.map(group => ({ key: nextKey(), group, name: '', hasTypes: false, processCode: null })) : [],
   );
   const [isLoading, setIsLoading] = useState(!isNew);
 
@@ -89,12 +104,13 @@ export default function PlanTemplateEdit() {
       setName(template.name);
       setFormFactor(template.formFactor);
       setItems(
-        template.items.flatMap((item): EditableItem[] => {
-          if (item.types.length === 0) {
-            return [{ key: nextKey(), group: item.group, name: item.name, hasTypes: false }];
-          }
-          return [{ key: nextKey(), group: item.group, name: item.name, hasTypes: true }];
-        }),
+        template.items.map(item => ({
+          key: nextKey(),
+          group: item.group,
+          name: item.name,
+          hasTypes: item.types.length > 0,
+          processCode: item.processCode ?? null,
+        })),
       );
       setIsLoading(false);
     });
@@ -102,7 +118,7 @@ export default function PlanTemplateEdit() {
 
   const handleAddRow = (group: string) => {
     setItems(prev => {
-      const newItem: EditableItem = { key: nextKey(), group, name: '', hasTypes: false };
+      const newItem: EditableItem = { key: nextKey(), group, name: '', hasTypes: false, processCode: null };
       const lastIndexOfGroup = prev.reduce((acc, item, i) => (item.group === group ? i : acc), -1);
       if (lastIndexOfGroup === -1) return [...prev, newItem];
       const next = [...prev];
@@ -140,12 +156,22 @@ export default function PlanTemplateEdit() {
       preset.items
         .slice()
         .sort((a, b) => a.order - b.order)
-        .map(item => ({ key: nextKey(), group: item.group, name: item.name, hasTypes: item.types.length > 0 })),
+        .map(item => ({
+          key: nextKey(),
+          group: item.group,
+          name: item.name,
+          hasTypes: item.types.length > 0,
+          processCode: item.processCode ?? null,
+        })),
     );
   };
 
   const handleHasTypesChange = (key: string, hasTypes: boolean) => {
     setItems(prev => prev.map(item => (item.key === key ? { ...item, hasTypes } : item)));
+  };
+
+  const handleProcessCodeChange = (key: string, processCode: string | null) => {
+    setItems(prev => prev.map(item => (item.key === key ? { ...item, processCode } : item)));
   };
 
   const handleSave = async () => {
@@ -171,6 +197,7 @@ export default function PlanTemplateEdit() {
       name: item.name.trim(),
       types: item.hasTypes ? ['Anode', 'Cathode'] : [],
       order: index + 1,
+      processCode: item.processCode,
     }));
 
     try {
@@ -225,18 +252,19 @@ export default function PlanTemplateEdit() {
       <table className={styles.itemTable}>
         <thead>
           <tr>
-            <th style={{ width: '18%' }}>Group</th>
-            <th style={{ width: '32%' }}>Process</th>
-            <th style={{ width: '15%' }}>Type</th>
-            <th style={{ width: '10%' }}>구분</th>
-            <th style={{ width: '15%' }}>순서</th>
-            <th style={{ width: '10%' }}>관리</th>
+            <th style={{ width: '16%' }}>Group</th>
+            <th style={{ width: '25%' }}>Process</th>
+            <th style={{ width: '11%' }}>Type</th>
+            <th style={{ width: '8%' }}>구분</th>
+            <th style={{ width: '18%' }}>작업일지 공정</th>
+            <th style={{ width: '10%' }}>순서</th>
+            <th style={{ width: '12%' }}>관리</th>
           </tr>
         </thead>
         <tbody>
           {editRows.length === 0 ? (
             <tr>
-              <td colSpan={6} className={styles.emptyState}>
+              <td colSpan={7} className={styles.emptyState}>
                 공정을 추가해주세요.
               </td>
             </tr>
@@ -282,6 +310,27 @@ export default function PlanTemplateEdit() {
                         onChange={e => handleHasTypesChange(row.itemKey, e.target.checked)}
                         title='Anode/Cathode 구분'
                       />
+                    </td>
+                  )}
+
+                  {isFirstOfItem && (
+                    <td key='processCode' rowSpan={span.nameSpan}>
+                      <select
+                        value={row.processCode ?? ''}
+                        onChange={e => handleProcessCodeChange(row.itemKey, e.target.value || null)}
+                        aria-label='작업일지 공정'
+                      >
+                        <option value=''>선택 안 함</option>
+                        {processes.map(process => (
+                          <option key={process.code} value={process.code}>
+                            {process.name}
+                          </option>
+                        ))}
+                        {/* 목록을 불러오지 못해도 저장된 값은 그대로 보여준다 */}
+                        {row.processCode && !processes.some(p => p.code === row.processCode) && (
+                          <option value={row.processCode}>{row.processCode}</option>
+                        )}
+                      </select>
                     </td>
                   )}
 

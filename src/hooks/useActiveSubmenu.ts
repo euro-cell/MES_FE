@@ -31,8 +31,9 @@ export function useActiveSubmenu(subMenus: SubmenuItem[]) {
     const prefixMatch = location.pathname.startsWith(m.path + '/');
 
     if (exactMatch) {
-      // pathname이 정확히 일치하면 쿼리 파라미터가 없어야 active
-      return !location.search;
+      // 같은 경로의 쿼리 메뉴가 있으면 쿼리 파라미터가 없어야 active
+      const hasQuerySibling = subMenus.some(s => s.path.startsWith(`${m.path}?`));
+      return !hasQuerySibling || !location.search;
     }
     // 하위 경로면 쿼리 파라미터 상관없이 active
     return prefixMatch;

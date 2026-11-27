@@ -26,7 +26,13 @@ export const duplicateTemplate = async (id: number): Promise<ProcessTemplate> =>
   const res = await axios.post(`${API_BASE}/process-templates`, {
     name: `${source.name} (복사본)`,
     formFactor: source.formFactor,
-    items: source.items.map(({ group, name, types, order }) => ({ group, name, types, order })),
+    items: source.items.map(({ group, name, types, order, processCode }) => ({
+      group,
+      name,
+      types,
+      order,
+      processCode: processCode ?? null,
+    })),
   });
   return res.data;
 };

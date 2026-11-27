@@ -30,6 +30,8 @@ export interface ProcessTemplateItem {
   name: string;
   types: string[];
   order: number;
+  /** 작업일지 공정 코드. 선택 안 함은 null */
+  processCode?: string | null;
 }
 
 export interface ProcessTemplate {
