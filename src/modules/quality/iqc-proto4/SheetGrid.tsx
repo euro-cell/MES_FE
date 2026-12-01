@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import ChartBox from './ChartBox';
+import ShapeBox from './ShapeBox';
 import type { Proto4Border, Proto4Cell, Proto4CellStyle, Proto4Run, Proto4Sheet } from './types';
 
 const GRIDLINE = '1px solid #e3e3e3';
@@ -254,6 +255,18 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
           <ChartBox chart={chart} />
         </div>
       ))}
+      {sheet.shapes.map((shape, i) => {
+        const top = toActualY(shape.y);
+        const height = toActualY(shape.y + shape.h) - top;
+        return (
+          <div
+            key={i}
+            style={{ position: 'absolute', left: shape.x, top, width: shape.w, height, pointerEvents: 'none' }}
+          >
+            <ShapeBox shape={shape} height={height} />
+          </div>
+        );
+      })}
     </div>
   );
 }

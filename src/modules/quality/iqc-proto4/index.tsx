@@ -8,7 +8,7 @@ import type { Proto4Workbook } from './types';
  * Univer 없이 xlsx를 직접 파싱해 렌더링하는 실험 화면(3단계: 차트).
  * 백엔드(ExcelJS)가 셀 값/폰트/배경/테두리/숫자 서식/병합/행열 크기와 테마 폰트 매핑을
  * 처리해 JSON으로 내려주고, 이 화면은 그것을 HTML 테이블로 그린다.
- * 이미지와 차트는 시트 좌표(px)로 절대 배치한다. OLE는 다음 단계에서 다룬다.
+ * 이미지, 차트, 도형은 시트 좌표(px)로 절대 배치한다. OLE는 다음 단계에서 다룬다.
  *
  * 백엔드: POST /quality/iqc-proto4/upload (multipart, xlsx) -> { workbook, fileName }
  */

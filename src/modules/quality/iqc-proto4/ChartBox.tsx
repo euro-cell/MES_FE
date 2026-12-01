@@ -7,9 +7,21 @@ import type { Proto4Axis, Proto4Chart, Proto4Series } from './types';
 
 ChartJS.register(...registerables);
 
+// 차트 위에 그린 도형(스펙 라인)이 눈금과 맞도록 그래프 영역 좌우 여백을 Excel 자동 배치에 가깝게 늘린다.
+// OQC 샘플을 Excel 화면과 비교해 맞춘 값이다.
+const EXCEL_PLOT_PADDING = { left: 16, right: 22 };
+
+// 유효숫자 15자리 기준으로 반올림한다. toFixed만 쓰면 194.54999999999998이 194.5가 된다.
+const roundFixed = (value: number, decimals: number): string => {
+  const [mant, exp = '0'] = String(Number(Math.abs(value).toPrecision(15))).split('e');
+  const shifted = Math.round(Number(`${mant}e${Number(exp) + decimals}`));
+  const rounded = Number(`${shifted}e${-decimals}`);
+  return (value < 0 ? -rounded : rounded).toFixed(decimals);
+};
+
 const formatNumber = (value: number, decimals: number | null, percent = false): string => {
   const scaled = percent ? value * 100 : value;
-  const text = decimals === null ? String(Number(scaled.toPrecision(10))) : scaled.toFixed(decimals);
+  const text = decimals === null ? String(Number(scaled.toPrecision(10))) : roundFixed(scaled, decimals);
   return percent ? `${text}%` : text;
 };
 
@@ -41,7 +53,7 @@ function dataset(series: Proto4Series, horizontal: boolean) {
     type: series.type === 'area' ? ('line' as const) : series.type,
     label: series.name,
     data: isScatter ? series.values.map((y, i) => ({ x: series.xValues?.[i] ?? null, y })) : series.values,
-    backgroundColor: isPie ? series.pointColors : series.color,
+    backgroundColor: series.pointColors ?? series.color,
     borderColor: isPie ? '#ffffff' : series.color,
     borderWidth: isBar ? 0 : isPie ? 1 : 2,
     showLine: series.showLine,
@@ -97,6 +109,7 @@ function ChartBox({ chart }: { chart: Proto4Chart }) {
     animation: false,
     indexAxis: chart.horizontal ? 'y' : 'x',
     scales,
+    layout: { padding: isPie ? 0 : EXCEL_PLOT_PADDING },
     plugins: {
       title: { display: !!chart.title, text: chart.title.split('\n') },
       legend: { display: !!chart.legend, position: chart.legend ?? 'right' },
