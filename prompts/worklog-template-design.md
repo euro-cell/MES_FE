@@ -41,6 +41,7 @@
 
 코드가 직접 읽는 값. 코드 상수로 정의하고 서버 시작 시 `worklog_fields`에 isSystem=true로 없으면 넣는다(upsert). 설정에서 숨김/삭제 불가, label만 변경 가능. 활성화 검증에서 매칭 누락이면 거부.
 
+- 일반 필드와 반복 블록의 기본값은 코드(`src/modules/worklog-settings/default-fields.constant.ts`, MES_BE)에 두고 서버 시작 시 없는 key만 추가한다. 설정 화면에서 바꾼 내용은 덮어쓰지 않는다. 양식 업로드와 매칭은 환경별로 등록한다.
 - 공통: manufactureDate, worker, line, plant, shift, writer, reviewer, approver, remark 등 WorklogBase 컬럼
 - 공통(읽기 전용): projectNo(프로젝트 No.). worklogs에 저장하지 않고 프로젝트 이름(projects.name)을 사용한다. 입력 화면은 읽기 전용으로 표시하고 저장 값은 받지 않으며, 내보내기에서 매칭된 칸에 기입한다.
 - 공정별: productionLot(생산 LOT, 필수). 한 장에 LOT를 여러 개 적는 코팅, 프레스, 슬리팅은 만들지 않고 반복 블록의 LOT 필드(coatingRecords.coatingLot, pressRecords.pressLot, slittingRecords.slittingLot)를 사용한다(5단계 LOT 추적 대상). 와인딩은 양식에 생산 LOT 칸이 없어 만들지 않으며 투입 LOT(windingRecords)만 기록한다. 투입 LOT, 양품/불량 수량 등 LOT 추적에 필요한 키는 해당 공정 작업 단계에서 추가한다.
