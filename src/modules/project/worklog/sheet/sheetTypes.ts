@@ -59,7 +59,8 @@ export interface SheetWorklogSummary {
   id: number;
   processCode: string;
   manufactureDate: string;
-  productionLot: string;
+  /** 단일 생산 LOT가 없는 공정(코팅)은 null */
+  productionLot: string | null;
   worker: string;
   writer: string | null;
   version: number;

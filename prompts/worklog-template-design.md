@@ -43,7 +43,7 @@
 
 - 공통: manufactureDate, worker, line, plant, shift, writer, reviewer, approver, remark 등 WorklogBase 컬럼
 - 공통(읽기 전용): projectNo(프로젝트 No.). worklogs에 저장하지 않고 프로젝트 이름(projects.name)을 사용한다. 입력 화면은 읽기 전용으로 표시하고 저장 값은 받지 않으며, 내보내기에서 매칭된 칸에 기입한다.
-- 공정별: productionLot(생산 LOT, 각 공정 필수). 투입 LOT, 양품/불량 수량 등 LOT 추적에 필요한 키는 해당 공정 작업 단계에서 추가한다.
+- 공정별: productionLot(생산 LOT, 필수). 한 장에 LOT를 여러 개 적는 코팅은 만들지 않고 반복 블록 coatingRecords의 coatingLot을 사용한다(5단계 LOT 추적 대상). 투입 LOT, 양품/불량 수량 등 LOT 추적에 필요한 키는 해당 공정 작업 단계에서 추가한다.
 
 ## 흐름
 
@@ -91,3 +91,4 @@
   - 매칭: 왼쪽 엑셀 미리보기(HTML 표, 병합/열너비 반영, 시트 탭), 오른쪽 필드 목록(미매칭 우선). 칸 클릭 -> 필드 선택. 매칭된 칸 색 표시. 활성화 버튼.
 - 작업일지 작성/조회/수정/목록: 기존 파우치 화면과 같은 방식. 작성 당시 버전의 양식 파일을 `ExcelRenderer`로 그리고, DB 매칭을 이름정의 형식으로 바꿔 매칭된 칸에 직접 입력한다. 섹션 카드 폼이나 반복 블록 행 추가 표는 만들지 않는다.
   - 같은 반복 블록에 `materialName` 필드와 materialLot 타입 필드가 있으면 자재 분류 선택 + LOT 다중 선택을 적용한다.
+  - 코팅은 호일 구분별 LOT 선택 시 제조사와 Spec., 슬러리 LOT 선택 시 설계 고형분과 안정화 후 점도를 자동 입력한다.

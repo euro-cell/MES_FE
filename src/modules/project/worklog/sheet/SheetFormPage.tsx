@@ -11,6 +11,7 @@ import { buildCells, fromStored, fromTemplate, slotId, toNamedRanges, toStored, 
 import { useProjectProcesses, useWorklogDocument, type WorklogDocument } from './queries';
 import { useRendererOptions } from './useRendererOptions';
 import { buildFormulaCells } from './formula';
+import { useCoatingAutoFill } from './useCoatingAutoFill';
 import { getSheetListPath } from './processMenu';
 
 /** 다음 작성 때 자동으로 채우는 항목 (기존 바인더 화면과 동일) */
@@ -69,12 +70,15 @@ function SheetForm({ document, title, listPath }: SheetFormProps) {
     };
   });
 
-  const options = useRendererOptions(document, cells, values);
+  const coating = useCoatingAutoFill(form, cells, values, setValues);
+  const options = coating.applyOptions(useRendererOptions(document, cells, values));
   const cellValues = Object.fromEntries(cells.map(c => [c.range, values[c.slot.id] ?? '']));
 
   const handleCellChange = (range: string, value: unknown) => {
     const cell = cells.find(c => c.range === range);
-    if (cell) setValues(prev => ({ ...prev, [cell.slot.id]: value }));
+    if (!cell) return;
+    setValues(prev => ({ ...prev, [cell.slot.id]: value }));
+    coating.handleChange(cell.slot.id, value);
   };
 
   const handleSave = async () => {

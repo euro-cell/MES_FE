@@ -96,7 +96,12 @@ export function useRendererOptions({ form, equipments }: WorklogDocument, cells:
       }
     } else if (field.type === 'prevProcessLot') {
       comboFields[range] = [
-        ...new Set((prevLots.data ?? []).filter(w => w.processCode !== form.processCode).map(w => w.productionLot)),
+        ...new Set(
+          (prevLots.data ?? [])
+            .filter(w => w.processCode !== form.processCode)
+            .map(w => w.productionLot)
+            .filter((lot): lot is string => !!lot),
+        ),
       ];
     }
   }
