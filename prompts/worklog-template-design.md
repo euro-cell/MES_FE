@@ -43,7 +43,7 @@
 
 - 공통: manufactureDate, worker, line, plant, shift, writer, reviewer, approver, remark 등 WorklogBase 컬럼
 - 공통(읽기 전용): projectNo(프로젝트 No.). worklogs에 저장하지 않고 프로젝트 이름(projects.name)을 사용한다. 입력 화면은 읽기 전용으로 표시하고 저장 값은 받지 않으며, 내보내기에서 매칭된 칸에 기입한다.
-- 공정별: productionLot(생산 LOT, 필수). 한 장에 LOT를 여러 개 적는 코팅과 프레스는 만들지 않고 반복 블록의 LOT 필드(coatingRecords.coatingLot, pressRecords.pressLot)를 사용한다(5단계 LOT 추적 대상). 투입 LOT, 양품/불량 수량 등 LOT 추적에 필요한 키는 해당 공정 작업 단계에서 추가한다.
+- 공정별: productionLot(생산 LOT, 필수). 한 장에 LOT를 여러 개 적는 코팅, 프레스, 슬리팅은 만들지 않고 반복 블록의 LOT 필드(coatingRecords.coatingLot, pressRecords.pressLot, slittingRecords.slittingLot)를 사용한다(5단계 LOT 추적 대상). 투입 LOT, 양품/불량 수량 등 LOT 추적에 필요한 키는 해당 공정 작업 단계에서 추가한다.
 
 ## 흐름
 
