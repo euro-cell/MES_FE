@@ -9,6 +9,10 @@ import { useWorklogProcesses } from '../../worklog-settings/queries';
 
 const GROUP_OPTIONS = ['Electrode', 'Cell Assembly', 'Cell Formation'];
 const BATTERY_TYPE_OPTIONS = ['파우치형', '원통형'];
+/** 작업일지 공정(바인더, 슬러리)을 여러 개 지정할 수 있는 생산계획 공정명 */
+const MULTI_PROCESS_NAME = 'slurry mixing';
+
+const isMultiProcess = (name: string) => name.trim().toLowerCase() === MULTI_PROCESS_NAME;
 
 interface EditableItem {
   key: string;
@@ -180,6 +184,16 @@ export default function PlanTemplateEdit() {
     );
   };
 
+  const handleProcessSelect = (key: string, code: string) => {
+    setItems(prev => prev.map(item => (item.key === key ? { ...item, processCodes: code ? [code] : [] } : item)));
+  };
+
+  /** 목록을 불러오지 못해도 저장된 값은 그대로 보여준다 */
+  const getProcessOptions = (selected: string[]) => [
+    ...processes,
+    ...selected.filter(code => !processes.some(p => p.code === code)).map(code => ({ code, name: code })),
+  ];
+
   const handleSave = async () => {
     if (!name.trim()) {
       alert('템플릿명을 입력해주세요.');
@@ -320,22 +334,34 @@ export default function PlanTemplateEdit() {
 
                   {isFirstOfItem && (
                     <td key='processCode' rowSpan={span.nameSpan}>
-                      <div className={styles.processChecks} role='group' aria-label='작업일지 공정'>
-                        {/* 목록을 불러오지 못해도 저장된 값은 그대로 보여준다 */}
-                        {[
-                          ...processes,
-                          ...row.processCodes.filter(code => !processes.some(p => p.code === code)).map(code => ({ code, name: code })),
-                        ].map(process => (
-                          <label key={process.code}>
-                            <input
-                              type='checkbox'
-                              checked={row.processCodes.includes(process.code)}
-                              onChange={() => handleProcessToggle(row.itemKey, process.code)}
-                            />
-                            {process.name}
-                          </label>
-                        ))}
-                      </div>
+                      {/* 여러 공정을 함께 작성하는 믹싱 공정만 다중 선택. 이미 여러 개인 행은 해제할 수 있게 남긴다 */}
+                      {isMultiProcess(row.name) || row.processCodes.length > 1 ? (
+                        <div className={styles.processChecks} role='group' aria-label='작업일지 공정'>
+                          {getProcessOptions(row.processCodes).map(process => (
+                            <label key={process.code}>
+                              <input
+                                type='checkbox'
+                                checked={row.processCodes.includes(process.code)}
+                                onChange={() => handleProcessToggle(row.itemKey, process.code)}
+                              />
+                              {process.name}
+                            </label>
+                          ))}
+                        </div>
+                      ) : (
+                        <select
+                          value={row.processCodes[0] ?? ''}
+                          onChange={e => handleProcessSelect(row.itemKey, e.target.value)}
+                          aria-label='작업일지 공정'
+                        >
+                          <option value=''>선택 안 함</option>
+                          {getProcessOptions(row.processCodes).map(process => (
+                            <option key={process.code} value={process.code}>
+                              {process.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </td>
                   )}
 

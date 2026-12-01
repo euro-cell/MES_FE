@@ -24,7 +24,7 @@
 | 테이블 | 역할 | 주요 컬럼 |
 | --- | --- | --- |
 | `worklog_processes` | 공정 마스터 | code(unique, 예: binder, slurry, coating, press, slitting, winding), name, displayOrder |
-| `process_template_items` (기존) | 타입별 공정 목록 | + processCodes (nullable, jsonb 배열, worklog_processes.code 참조). 생산계획의 한 공정(예: 슬러리 믹싱)에 여러 작업일지 공정(바인더, 슬러리)을 연결한다 |
+| `process_template_items` (기존) | 타입별 공정 목록 | + processCodes (nullable, jsonb 배열, worklog_processes.code 참조). 생산계획의 Slurry Mixing 공정에만 여러 작업일지 공정(바인더, 슬러리)을 연결하고, 나머지 공정은 화면에서 하나만 선택한다 |
 | `worklog_field_groups` | 반복 블록 (코팅 Lot 블록, 프레스 Roll 1~5 등) | processCode, key, label, maxCount, displayOrder |
 | `worklog_fields` | 공정별 저장 값 목록 | processCode, key, label, type, unit, section, displayOrder, required, options(jsonb), isSystem, isHidden, groupKey(nullable) |
 | `worklog_templates` | 공정별 엑셀 파일 버전 | processCode, version(int, 공정 내 증가), fileKey(RustFS), originalName, status(draft/active/retired), note, createdBy, activatedAt |
