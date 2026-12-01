@@ -10,6 +10,7 @@ import { useAuth } from '../../../../contexts/AuthContext';
 import { buildCells, fromStored, fromTemplate, slotId, toNamedRanges, toStored, type SlotValues } from './formModel';
 import { useProjectProcesses, useWorklogDocument, type WorklogDocument } from './queries';
 import { useRendererOptions } from './useRendererOptions';
+import { buildFormulaCells } from './formula';
 import { getSheetListPath } from './processMenu';
 
 /** 다음 작성 때 자동으로 채우는 항목 (기존 바인더 화면과 동일) */
@@ -147,16 +148,18 @@ function SheetForm({ document, title, listPath }: SheetFormProps) {
       {/* 매칭이 있는 시트를 차례로 표시한다. */}
       {[...new Set(cells.map(c => c.sheet))].map(sheet => {
         const namedRanges = toNamedRanges(cells, sheet);
+        const formulas = buildFormulaCells(workbook, sheet, cells, values);
         return (
           <div key={sheet} className={styles.excelWrapper}>
             <ExcelRenderer
               workbook={workbook}
               sheetName={sheet}
               editableRanges={Object.keys(namedRanges).filter(range => !options.readOnlyFields.includes(range))}
-              cellValues={cellValues}
-              namedRanges={namedRanges}
+              cellValues={{ ...cellValues, ...formulas.cellValues }}
+              namedRanges={{ ...namedRanges, ...formulas.namedRanges }}
               onCellChange={handleCellChange}
               {...options}
+              readOnlyFields={[...options.readOnlyFields, ...formulas.names]}
             />
           </div>
         );

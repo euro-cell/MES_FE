@@ -3,6 +3,7 @@ import ExcelRenderer from '../shared/ExcelRenderer';
 import styles from '../../../../styles/project/worklog/common.module.css';
 import { getErrorMessage } from '../../../../api/errorHandler';
 import { buildCells, fromStored, slotId, toNamedRanges } from './formModel';
+import { buildFormulaCells } from './formula';
 import { useProjectProcesses, useWorklogDocument } from './queries';
 import { getSheetListPath } from './processMenu';
 
@@ -66,19 +67,22 @@ export default function SheetViewPage() {
         </div>
       </div>
 
-      {[...new Set(cells.map(c => c.sheet))].map(sheet => (
-        <div key={sheet} className={styles.excelWrapper}>
-          <ExcelRenderer
-            workbook={data.workbook}
-            sheetName={sheet}
-            editableRanges={[]}
-            cellValues={cellValues}
-            namedRanges={toNamedRanges(cells, sheet)}
-            timeFields={timeFields}
-            multilineFields={multilineFields}
-          />
-        </div>
-      ))}
+      {[...new Set(cells.map(c => c.sheet))].map(sheet => {
+        const formulas = buildFormulaCells(data.workbook, sheet, cells, values);
+        return (
+          <div key={sheet} className={styles.excelWrapper}>
+            <ExcelRenderer
+              workbook={data.workbook}
+              sheetName={sheet}
+              editableRanges={[]}
+              cellValues={{ ...cellValues, ...formulas.cellValues }}
+              namedRanges={{ ...toNamedRanges(cells, sheet), ...formulas.namedRanges }}
+              timeFields={timeFields}
+              multilineFields={multilineFields}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
