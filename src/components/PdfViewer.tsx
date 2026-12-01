@@ -9,10 +9,14 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString();
 
+// 보조 리소스는 Worker와 같은 버전을 받아야 함
+const pdfjsCdn = `https://unpkg.com/pdfjs-dist@${pdfjs.version}`;
+
 const options = {
-  cMapUrl: 'https://unpkg.com/pdfjs-dist/cmaps/',
+  cMapUrl: `${pdfjsCdn}/cmaps/`,
   cMapPacked: true,
-  standardFontDataUrl: 'https://unpkg.com/pdfjs-dist/standard_fonts/',
+  standardFontDataUrl: `${pdfjsCdn}/standard_fonts/`,
+  wasmUrl: `${pdfjsCdn}/wasm/`,
 };
 
 interface PdfViewerProps {
@@ -123,6 +127,7 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
           onLoadSuccess={onDocumentLoadSuccess}
           onLoadError={onDocumentLoadError}
           options={options}
+          suspense={false}
         >
           {/* 현재 페이지 */}
           <div style={{

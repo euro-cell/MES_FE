@@ -10,18 +10,18 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@hyunbinseo/holidays-kr": "5.2027.1",
-    "@tanstack/react-query": "5.101.4",
-    "@tanstack/react-table": "9.1.2",
-    "@tanstack/react-virtual": "3.14.10",
+    "@hyunbinseo/holidays-kr": "5.2027.2",
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-table": "9.3.1",
+    "@tanstack/react-virtual": "3.14.31",
     "@univerjs-pro/license": "1.0.0-beta.2",
     "@univerjs/core": "1.0.0-beta.2",
     "@univerjs/preset-sheets-advanced": "1.0.0-beta.2",
     "@univerjs/preset-sheets-core": "1.0.0-beta.2",
     "@univerjs/preset-sheets-drawing": "1.0.0-beta.2",
     "@univerjs/presets": "1.0.0-beta.2",
-    "axios": "1.19.0",
-    "chart.js": "4.5.1",
+    "axios": "1.21.1",
+    "chart.js": "4.6.2",
     "chartjs-plugin-annotation": "3.1.0",
     "chartjs-plugin-datalabels": "2.2.0",
     "date-fns": "4.4.0",
@@ -29,31 +29,17 @@
     "file-saver": "2.0.5",
     "hangul-js": "0.2.6",
     "qrcode.react": "4.2.0",
-    "react": "19.2.8",
-    "react-chartjs-2": "5.3.1",
+    "react": "19.3.1",
+    "react-chartjs-2": "6.0.0",
     "react-datepicker": "9.1.0",
-    "react-dom": "19.2.8",
-    "react-hot-toast": "2.6.0",
-    "react-pdf": "10.5.0",
-    "react-router-dom": "7.18.2"
+    "react-dom": "19.3.1",
+    "react-hot-toast": "2.6.1",
+    "react-pdf": "11.1.0",
+    "react-router-dom": "7.18.7"
   },
   "overrides": {
     "tmp": "0.2.7",
     "uuid": "11.1.1",
-    "eslint": {
-      "minimatch": {
-        "brace-expansion": "1.1.18"
-      }
-    },
-    "exceljs": {
-      "archiver": {
-        "readdir-glob": {
-          "minimatch": {
-            "brace-expansion": "2.1.4"
-          }
-        }
-      }
-    },
     "@babel/core": "7.29.7",
     "vite": {
       "postcss": {
@@ -64,17 +50,17 @@
   "devDependencies": {
     "@eslint/js": "9.39.2",
     "@types/file-saver": "2.0.7",
-    "@types/node": "24.13.3",
-    "@types/react": "19.2.18",
-    "@types/react-dom": "19.2.4",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@types/react-router-dom": "5.3.3",
-    "@vitejs/plugin-react": "6.0.5",
+    "@vitejs/plugin-react": "6.3.0",
     "eslint": "9.39.5",
     "eslint-plugin-react-hooks": "7.1.1",
-    "eslint-plugin-react-refresh": "0.5.4",
-    "globals": "17.11.0",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.14.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.67.0",
-    "vite": "8.2.1"
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0"
   }
 }
