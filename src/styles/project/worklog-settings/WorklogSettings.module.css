@@ -299,6 +299,12 @@
   outline-offset: -2px;
 }
 
+.dropCell {
+  outline: 2px dashed #1d4ed8;
+  outline-offset: -2px;
+  background: #dbeafe;
+}
+
 .cellTag {
   display: block;
   font-size: 11px;
@@ -362,9 +368,16 @@
   background: #eff6ff;
 }
 
+.fieldList button[draggable='true'] {
+  cursor: grab;
+}
+
+.fieldList button[aria-disabled='true'] {
+  color: #64748b;
+}
+
 .fieldList button:disabled {
   cursor: default;
-  color: #64748b;
 }
 
 .cellName {

@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import styles from '../../../../styles/project/worklog-settings/WorklogSettings.module.css';
 import type { Mapping, WorklogField, WorklogFieldGroup } from '../worklogSettingsTypes';
+import { writeDraggedField } from '../fieldDrag';
 
 interface FieldPickerProps {
   fields: WorklogField[];
   groups: WorklogFieldGroup[];
   mappings: Mapping[];
-  /** 선택한 칸. 없거나 읽기 전용이면 필드를 고를 수 없다 */
+  /** 읽기 전용이거나 저장 중이면 매칭할 수 없다 */
   disabled: boolean;
+  /** 선택한 칸이 있어야 클릭으로 매칭할 수 있다. 끌어다 놓기는 선택 없이 가능하다. */
+  hasSelection: boolean;
   onPick: (field: WorklogField, repeatIndex: number | null) => void;
 }
 
-export default function FieldPicker({ fields, groups, mappings, disabled, onPick }: FieldPickerProps) {
+export default function FieldPicker({ fields, groups, mappings, disabled, hasSelection, onPick }: FieldPickerProps) {
   const [keyword, setKeyword] = useState('');
   /** 반복 블록별로 지금 매칭 중인 순번(0부터) */
   const [repeatByGroup, setRepeatByGroup] = useState<Record<string, number>>({});
@@ -59,7 +62,14 @@ export default function FieldPicker({ fields, groups, mappings, disabled, onPick
       <ul className={styles.fieldList}>
         {visible.map(({ field, cells }) => (
           <li key={field.key}>
-            <button type='button' disabled={disabled} onClick={() => onPick(field, repeatOf(field))}>
+            <button
+              type='button'
+              disabled={disabled}
+              draggable={!disabled}
+              onDragStart={e => writeDraggedField(e.dataTransfer, { key: field.key, repeatIndex: repeatOf(field) })}
+              aria-disabled={disabled || !hasSelection}
+              onClick={() => hasSelection && onPick(field, repeatOf(field))}
+            >
               <span>
                 {field.label}
                 {field.isSystem && <span className={styles.badge}>시스템</span>}

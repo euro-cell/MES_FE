@@ -17,6 +17,7 @@ import type { Mapping, WorklogField, WorklogTemplate } from '../worklogSettingsT
 import SheetPreview from './SheetPreview';
 import FieldPicker from './FieldPicker';
 import ExpandGroupForm from './ExpandGroupForm';
+import type { DraggedField } from '../fieldDrag';
 
 interface MappingEditorProps {
   processCode: string;
@@ -80,12 +81,20 @@ export default function MappingEditor({ processCode, template, onDirtyChange }: 
     .filter(p => p.reason !== null);
 
   /** 한 칸에는 필드 하나, 필드(와 반복 순번) 하나는 칸 하나에만 연결한다. */
-  const handlePick = (field: WorklogField, repeatIndex: number | null) => {
-    if (!selected) return;
+  const assign = (cell: string, fieldKey: string, repeatIndex: number | null) => {
     const others = mappings.filter(
-      m => !(m.sheet === sheet.name && m.cell === selected) && !(m.fieldKey === field.key && m.repeatIndex === repeatIndex),
+      m => !(m.sheet === sheet.name && m.cell === cell) && !(m.fieldKey === fieldKey && m.repeatIndex === repeatIndex),
     );
-    change([...others, { fieldKey: field.key, sheet: sheet.name, cell: selected, repeatIndex }]);
+    change([...others, { fieldKey, sheet: sheet.name, cell, repeatIndex }]);
+  };
+
+  const handlePick = (field: WorklogField, repeatIndex: number | null) => {
+    if (selected) assign(selected, field.key, repeatIndex);
+  };
+
+  const handleDropField = (cell: string, { key, repeatIndex }: DraggedField) => {
+    assign(cell, key, repeatIndex);
+    setSelected(cell);
   };
 
   const remove = (target: Mapping) => change(mappings.filter(m => m !== target));
@@ -193,12 +202,19 @@ export default function MappingEditor({ processCode, template, onDirtyChange }: 
               </button>
             ))}
           </div>
-          <SheetPreview sheet={sheet} mappings={mappings} fields={fields} selected={selected} onSelect={setSelected} />
+          <SheetPreview
+            sheet={sheet}
+            mappings={mappings}
+            fields={fields}
+            selected={selected}
+            onSelect={setSelected}
+            onDropField={readOnly || action.isPending ? undefined : handleDropField}
+          />
         </div>
 
         <aside className={styles.sidePane}>
           <div className={styles.selection}>
-            <strong>{selected ? `선택한 칸: ${selected}` : '칸을 선택해주세요.'}</strong>
+            <strong>{selected ? `선택한 칸: ${selected}` : '칸을 선택하거나 필드를 칸으로 끌어다 놓으세요.'}</strong>
             {selectedMappings.map(m => (
               <div key={`${m.fieldKey}-${m.repeatIndex}`}>
                 {mappingLabel(m, fields)}
@@ -214,7 +230,8 @@ export default function MappingEditor({ processCode, template, onDirtyChange }: 
             fields={fields}
             groups={groups}
             mappings={mappings}
-            disabled={readOnly || !selected || action.isPending}
+            disabled={readOnly || action.isPending}
+            hasSelection={!!selected}
             onPick={handlePick}
           />
           {!readOnly && groups.length > 0 && (

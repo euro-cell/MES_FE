@@ -1,7 +1,8 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import styles from '../../../../styles/project/worklog-settings/WorklogSettings.module.css';
 import { columnName, getMergeInfo, mappingLabel } from '../cellUtils';
 import type { Mapping, PreviewCell, PreviewSheet, WorklogField } from '../worklogSettingsTypes';
+import { isFieldDrag, readDraggedField, type DraggedField } from '../fieldDrag';
 
 /** ExcelJS 기본값. 열 너비는 문자 수, 행 높이는 pt 단위 */
 const DEFAULT_COL_WIDTH = 8.43;
@@ -48,9 +49,13 @@ interface SheetPreviewProps {
   fields: WorklogField[];
   selected: string | null;
   onSelect: (address: string) => void;
+  /** 없으면 필드를 끌어다 놓을 수 없다 */
+  onDropField?: (address: string, field: DraggedField) => void;
 }
 
-export default function SheetPreview({ sheet, mappings, fields, selected, onSelect }: SheetPreviewProps) {
+export default function SheetPreview({ sheet, mappings, fields, selected, onSelect, onDropField }: SheetPreviewProps) {
+  /** 끌고 있는 필드가 올라가 있는 칸 */
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
   const { spans, covered } = useMemo(() => getMergeInfo(sheet.merges), [sheet]);
   const cells = useMemo(() => new Map(sheet.cells.map(c => [c.address, c])), [sheet]);
   const columns = Array.from({ length: sheet.cols }, (_, i) => i + 1);
@@ -94,6 +99,7 @@ export default function SheetPreview({ sheet, mappings, fields, selected, onSele
                   matches ? styles.mappedCell : '',
                   matches && (matches.length > 1 || cell?.isFormula) ? styles.problemCell : '',
                   selected === address ? styles.selectedCell : '',
+                  dropTarget === address ? styles.dropCell : '',
                 ].join(' ');
                 const title = matches
                   ? `${address}: ${matches.map(m => mappingLabel(m, fields)).join(', ')}`
@@ -106,7 +112,30 @@ export default function SheetPreview({ sheet, mappings, fields, selected, onSele
                 const cellStyles = toCellStyles(cell, !!matches || !!cell?.isFormula, nextIsEmpty);
 
                 return (
-                  <td key={address} {...spans.get(address)} className={className} style={cellStyles.td} title={title}>
+                  <td
+                    key={address}
+                    {...spans.get(address)}
+                    className={className}
+                    style={cellStyles.td}
+                    title={title}
+                    onDragOver={e => {
+                      if (!onDropField || cell?.isFormula || !isFieldDrag(e.dataTransfer)) return;
+                      e.preventDefault();
+                      setDropTarget(address);
+                    }}
+                    onDragLeave={e => {
+                      // 칸 안의 요소 사이를 옮겨 다닐 때는 유지한다.
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setDropTarget(prev => (prev === address ? null : prev));
+                      }
+                    }}
+                    onDrop={e => {
+                      e.preventDefault();
+                      setDropTarget(null);
+                      const field = readDraggedField(e.dataTransfer);
+                      if (field && !cell?.isFormula) onDropField?.(address, field);
+                    }}
+                  >
                     <button
                       type='button'
                       style={cellStyles.content}
