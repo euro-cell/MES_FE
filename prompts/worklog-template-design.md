@@ -24,7 +24,7 @@
 | 테이블 | 역할 | 주요 컬럼 |
 | --- | --- | --- |
 | `worklog_processes` | 공정 마스터 | code(unique, 예: binder, slurry, coating, press, slitting, winding), name, displayOrder |
-| `process_template_items` (기존) | 타입별 공정 목록 | + processCode (nullable, worklog_processes.code 참조). 기존 데이터 영향 없음 |
+| `process_template_items` (기존) | 타입별 공정 목록 | + processCodes (nullable, jsonb 배열, worklog_processes.code 참조). 생산계획의 한 공정(예: 슬러리 믹싱)에 여러 작업일지 공정(바인더, 슬러리)을 연결한다 |
 | `worklog_field_groups` | 반복 블록 (코팅 Lot 블록, 프레스 Roll 1~5 등) | processCode, key, label, maxCount, displayOrder |
 | `worklog_fields` | 공정별 저장 값 목록 | processCode, key, label, type, unit, section, displayOrder, required, options(jsonb), isSystem, isHidden, groupKey(nullable) |
 | `worklog_templates` | 공정별 엑셀 파일 버전 | processCode, version(int, 공정 내 증가), fileKey(RustFS), originalName, status(draft/active/retired), note, createdBy, activatedAt |
@@ -55,7 +55,7 @@
 5. 통과 시 새 버전 active, 이전 active는 retired.
 
 입력
-1. 원통형 프로젝트면 공정 템플릿의 공정 목록(processCode가 있는 항목)으로 메뉴 표시.
+1. 원통형 프로젝트면 공정 템플릿의 공정 목록(processCodes에 연결된 공정, 한 항목 안에서는 공정 마스터 순서)으로 메뉴 표시.
 2. 신규 작성 시 해당 공정 active 템플릿을 templateId로 고정, 그 버전에 매칭된 필드로 폼 자동생성.
 3. 저장 시 공통 항목은 컬럼, 나머지는 data(jsonb). 서버에서 type/required 검증.
 4. 수정 시 작성 당시 버전 기준 폼.

@@ -15,7 +15,7 @@ interface EditableItem {
   group: string;
   name: string;
   hasTypes: boolean;
-  processCode: string | null;
+  processCodes: string[];
 }
 
 interface EditRow {
@@ -25,7 +25,7 @@ interface EditRow {
   name: string;
   type: string | null;
   hasTypes: boolean;
-  processCode: string | null;
+  processCodes: string[];
 }
 
 let tempKeySeq = 0;
@@ -43,7 +43,7 @@ const toEditRows = (items: EditableItem[]): EditRow[] =>
           name: item.name,
           type: null,
           hasTypes: false,
-          processCode: item.processCode,
+          processCodes: item.processCodes,
         },
       ];
     }
@@ -54,7 +54,7 @@ const toEditRows = (items: EditableItem[]): EditRow[] =>
       name: item.name,
       type,
       hasTypes: true,
-      processCode: item.processCode,
+      processCodes: item.processCodes,
     }));
   });
 
@@ -93,7 +93,7 @@ export default function PlanTemplateEdit() {
   const [name, setName] = useState('');
   const [formFactor, setFormFactor] = useState('');
   const [items, setItems] = useState<EditableItem[]>(() =>
-    isNew ? GROUP_OPTIONS.map(group => ({ key: nextKey(), group, name: '', hasTypes: false, processCode: null })) : [],
+    isNew ? GROUP_OPTIONS.map(group => ({ key: nextKey(), group, name: '', hasTypes: false, processCodes: [] })) : [],
   );
   const [isLoading, setIsLoading] = useState(!isNew);
 
@@ -109,7 +109,7 @@ export default function PlanTemplateEdit() {
           group: item.group,
           name: item.name,
           hasTypes: item.types.length > 0,
-          processCode: item.processCode ?? null,
+          processCodes: item.processCodes ?? [],
         })),
       );
       setIsLoading(false);
@@ -118,7 +118,7 @@ export default function PlanTemplateEdit() {
 
   const handleAddRow = (group: string) => {
     setItems(prev => {
-      const newItem: EditableItem = { key: nextKey(), group, name: '', hasTypes: false, processCode: null };
+      const newItem: EditableItem = { key: nextKey(), group, name: '', hasTypes: false, processCodes: [] };
       const lastIndexOfGroup = prev.reduce((acc, item, i) => (item.group === group ? i : acc), -1);
       if (lastIndexOfGroup === -1) return [...prev, newItem];
       const next = [...prev];
@@ -161,7 +161,7 @@ export default function PlanTemplateEdit() {
           group: item.group,
           name: item.name,
           hasTypes: item.types.length > 0,
-          processCode: item.processCode ?? null,
+          processCodes: item.processCodes ?? [],
         })),
     );
   };
@@ -170,8 +170,14 @@ export default function PlanTemplateEdit() {
     setItems(prev => prev.map(item => (item.key === key ? { ...item, hasTypes } : item)));
   };
 
-  const handleProcessCodeChange = (key: string, processCode: string | null) => {
-    setItems(prev => prev.map(item => (item.key === key ? { ...item, processCode } : item)));
+  const handleProcessToggle = (key: string, code: string) => {
+    setItems(prev =>
+      prev.map(item => {
+        if (item.key !== key) return item;
+        const selected = item.processCodes.includes(code);
+        return { ...item, processCodes: selected ? item.processCodes.filter(c => c !== code) : [...item.processCodes, code] };
+      }),
+    );
   };
 
   const handleSave = async () => {
@@ -197,7 +203,7 @@ export default function PlanTemplateEdit() {
       name: item.name.trim(),
       types: item.hasTypes ? ['Anode', 'Cathode'] : [],
       order: index + 1,
-      processCode: item.processCode,
+      processCodes: item.processCodes,
     }));
 
     try {
@@ -314,22 +320,22 @@ export default function PlanTemplateEdit() {
 
                   {isFirstOfItem && (
                     <td key='processCode' rowSpan={span.nameSpan}>
-                      <select
-                        value={row.processCode ?? ''}
-                        onChange={e => handleProcessCodeChange(row.itemKey, e.target.value || null)}
-                        aria-label='작업일지 공정'
-                      >
-                        <option value=''>선택 안 함</option>
-                        {processes.map(process => (
-                          <option key={process.code} value={process.code}>
-                            {process.name}
-                          </option>
-                        ))}
+                      <div className={styles.processChecks} role='group' aria-label='작업일지 공정'>
                         {/* 목록을 불러오지 못해도 저장된 값은 그대로 보여준다 */}
-                        {row.processCode && !processes.some(p => p.code === row.processCode) && (
-                          <option value={row.processCode}>{row.processCode}</option>
-                        )}
-                      </select>
+                        {[
+                          ...processes,
+                          ...row.processCodes.filter(code => !processes.some(p => p.code === code)).map(code => ({ code, name: code })),
+                        ].map(process => (
+                          <label key={process.code}>
+                            <input
+                              type='checkbox'
+                              checked={row.processCodes.includes(process.code)}
+                              onChange={() => handleProcessToggle(row.itemKey, process.code)}
+                            />
+                            {process.name}
+                          </label>
+                        ))}
+                      </div>
                     </td>
                   )}
 

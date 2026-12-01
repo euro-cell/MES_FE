@@ -211,6 +211,20 @@
   padding: 4px 6px;
 }
 
+.processChecks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+}
+
+.processChecks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
 .rowActions {
   display: flex;
   justify-content: center;
