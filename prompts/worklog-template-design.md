@@ -93,3 +93,51 @@
 - 작업일지 작성/조회/수정/목록: 기존 파우치 화면과 같은 방식. 작성 당시 버전의 양식 파일을 `ExcelRenderer`로 그리고, DB 매칭을 이름정의 형식으로 바꿔 매칭된 칸에 직접 입력한다. 섹션 카드 폼이나 반복 블록 행 추가 표는 만들지 않는다.
   - 같은 반복 블록에 `materialName` 필드와 materialLot 타입 필드가 있으면 자재 분류 선택 + LOT 다중 선택을 적용한다.
   - 코팅은 호일 구분별 LOT 선택 시 제조사와 Spec., 슬러리 LOT 선택 시 설계 고형분과 안정화 후 점도를 자동 입력한다.
+
+## 5단계 계획 (보류: 작업일지 완료 후 진행)
+
+작성일: 2026-12-02. 작업일지 입력이 끝나지 않아 기록만 해 둔다. 새로 만들 필드는 없고, 기존 LOT 필드를 추적 규칙으로 연결한다.
+
+### LOT 연결 규칙 (코드 상수 한 곳에 둔다)
+
+| 공정 | 출력 LOT | 입력 LOT (이전 공정) | 수량 |
+| --- | --- | --- | --- |
+| Binder | productionLot | 없음 | 없음 |
+| Slurry Mixing | productionLot | materials[].materialLot 중 Binder LOT | 자재 투입량(실제) 합계 (안) |
+| Coating | coatingRecords[].coatingLot | materialLot2 (슬러리 LOT) | productionQuantity (m) |
+| Press | pressRecords[].pressLot | pressRecords[].coatingLot | pressQuantity (m) |
+| Slitting | slittingRecords[].slittingLot | slittingRecords[].inputLot | goodQuantity, defectQuantity (m) |
+| Winding | 없음 | windingRecords[].cathodeInputLot, anodeInputLot | goodQuantity (EA) |
+
+- 와인딩은 생산 LOT이 없어 계보의 끝은 와인딩 작업일지 한 건으로 표시한다.
+- 입력 LOT을 못 찾으면 끊긴 연결로 표시하고 오류로 처리하지 않는다.
+
+### BE
+
+- 새 모듈 `src/modules/project/cylinder-lot/`. 기존 파우치 LOT 서비스는 수정하지 않는다.
+- LOT 테이블에 복사하지 않고 조회 시 `worklogs`에서 계산한다(갱신 버튼 없음).
+- API: 공정별 LOT 목록(`GET /:projectId/cylinder-lot/:processCode`), 계보 조회(`GET /cylinder-lot/trace?lot=`, 상위와 하위 양방향). 권한은 기존 "Lot 관리", "Lot 검색" 메뉴.
+- 생산 현황: `getElectrodeStatus`에서 원통형일 때만 새 서비스 호출. 작업일 기준 일별 합계. Mixing은 슬러리 기준, Coating은 productionQuantity, Press는 pressQuantity, Slitting은 goodQuantity와 불량으로 수율(`04-slitting.service.ts` TODO를 채운다), Notching은 빈 값.
+
+### FE
+
+- LOT 관리, LOT 검색, 생산 현황에서 `formFactor === '원통형'`이면 새 API와 새 공정 메뉴(Binder, Slurry Mixing, Coating, Press, Slitting, Winding)를 쓴다.
+- LOT 관리는 공정별 목록과 LOT 선택 시 계보 표시, LOT 검색은 계보 트리, 생산 현황은 기존 월별 표 구조를 재사용한다.
+
+### 작업 순서
+
+1. BE LOT 연결 상수와 계보 조회
+2. BE 생산 현황 집계
+3. FE LOT 관리와 검색 분기
+4. FE 생산 현황 분기
+
+### 시작 전에 정할 것
+
+1. 슬러리의 Binder 입력 LOT 연결 방식 (안: materialLot 값이 Binder 작업일지의 생산 LOT과 일치하면 연결)
+2. Slurry Mixing 월별 생산량 기준 (안: 슬러리 자재 투입량(실제) 합계)
+3. 양극과 음극 구분 방법 (파우치는 LOT 5번째 글자 C 또는 A. 원통형 LOT 번호 규칙 확인 필요)
+4. 계산해서 보여주는 방식(안)과 파우치처럼 갱신 버튼으로 복사해 두는 방식 중 선택
+
+### 검증
+
+- BE 테스트(jest)가 제거되어 있어 작업일지 데이터를 직접 만들어 확인하는 시나리오로 대체한다. `npm run build`와 변경 파일 lint는 BE, FE 각각 돌린다.
