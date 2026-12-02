@@ -13,6 +13,12 @@ export default function WorklogProjectList() {
 
   return (
     <div className={styles.projectListContainer}>
+      <div className={styles.projectListHeader}>
+        <h2>작업 일지</h2>
+        <button className={styles.settingsBtn} onClick={() => navigate('settings')}>
+          ⚙️ 작업일지 설정
+        </button>
+      </div>
       <div className={styles.tableWrapper}>
         <table className={styles.projectTable}>
         <thead>

@@ -11,7 +11,6 @@ export const MENU_CONFIG = {
       { title: '생산 현황 (수율)', path: '/project/status' },
       { title: 'Lot 관리', path: '/project/lot' },
       { title: 'Lot 검색', path: '/project/search' },
-      { title: '작업일지 설정', path: '/project/worklog-settings' },
     ],
   },
 

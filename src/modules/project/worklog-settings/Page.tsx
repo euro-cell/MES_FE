@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import styles from '../../../styles/project/worklog-settings/WorklogSettings.module.css';
 import { getErrorMessage } from '../../../api/errorHandler';
 import { useWorklogProcesses } from './queries';
@@ -17,6 +17,7 @@ export default function WorklogSettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: processes, isLoading, error } = useWorklogProcesses();
   const dirtyRef = useRef(false);
+  const navigate = useNavigate();
 
   // 새로고침이나 창 닫기로 저장하지 않은 매칭이 사라지지 않게 한다.
   useEffect(() => {
@@ -36,8 +37,10 @@ export default function WorklogSettingsPage() {
   const tab = TABS.find(t => t.id === searchParams.get('tab'))?.id ?? TABS[0].id;
   const templateId = Number(searchParams.get('templateId')) || null;
 
+  const confirmLeave = () => !dirtyRef.current || window.confirm('저장하지 않은 매칭이 있습니다. 이동할까요?');
+
   const move = (next: { process?: string; tab?: string; templateId?: number | null }) => {
-    if (dirtyRef.current && !window.confirm('저장하지 않은 매칭이 있습니다. 이동할까요?')) return;
+    if (!confirmLeave()) return;
     dirtyRef.current = false;
 
     const nextProcess = next.process ?? processCode;
@@ -63,6 +66,13 @@ export default function WorklogSettingsPage() {
             ))}
           </select>
         </label>
+        <button
+          type='button'
+          className={styles.backButton}
+          onClick={() => confirmLeave() && navigate('/project/log')}
+        >
+          ← 작업 일지
+        </button>
       </div>
 
       <div className={styles.tabs}>

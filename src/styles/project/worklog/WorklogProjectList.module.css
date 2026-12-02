@@ -87,3 +87,19 @@
   color: #1e40af;
   text-decoration: underline;
 }
+
+.settingsBtn {
+  background-color: #475569;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s;
+}
+
+.settingsBtn:hover {
+  background-color: #334155;
+}

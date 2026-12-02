@@ -5,6 +5,7 @@ const WorklogProjectList = lazy(() => import('./WorklogProjectList'));
 const WorklogProjectRoute = lazy(() => import('./sheet/WorklogProjectRoute'));
 const SheetFormPage = lazy(() => import('./sheet/SheetFormPage'));
 const SheetViewPage = lazy(() => import('./sheet/SheetViewPage'));
+const WorklogSettingsPage = lazy(() => import('../worklog-settings/Page'));
 const BinderRegister = lazy(() => import('./processes/01-binder/BinderRegister'));
 const BinderView = lazy(() => import('./processes/01-binder/BinderView'));
 const BinderEdit = lazy(() => import('./processes/01-binder/BinderEdit'));
@@ -53,6 +54,7 @@ export default function WorklogIndex() {
     <Suspense fallback={<div>로딩 중...</div>}>
     <Routes>
       <Route path='' element={<WorklogProjectList />} />
+      <Route path='settings' element={<WorklogSettingsPage />} />
       {/* 원통형은 새 화면, 그 외는 기존 WorklogPage */}
       <Route path=':projectId' element={<WorklogProjectRoute />} />
       <Route path=':projectId/sheet/:processCode/register' element={<SheetFormPage />} />

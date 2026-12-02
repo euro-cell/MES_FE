@@ -10,7 +10,6 @@ const WorklogPage = lazy(() => import('./worklog'));
 const StatusIndex = lazy(() => import('./status'));
 const LotIndex = lazy(() => import('./lot'));
 const SearchIndex = lazy(() => import('./lot/search'));
-const WorklogSettingsPage = lazy(() => import('./worklog-settings/Page'));
 
 export default function ProductionIndex() {
   const { sub } = MENU_CONFIG.project;
@@ -28,7 +27,6 @@ export default function ProductionIndex() {
             <Route path='status/*' element={<StatusIndex />} />
             <Route path='lot/*' element={<LotIndex />} />
             <Route path='search/*' element={<SearchIndex />} />
-            <Route path='worklog-settings' element={<WorklogSettingsPage />} />
           </Routes>
         </Suspense>
       </div>
