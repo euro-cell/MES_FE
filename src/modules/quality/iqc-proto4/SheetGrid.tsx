@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import ChartBox from './ChartBox';
+import OleBox from './OleBox';
 import ShapeBox from './ShapeBox';
 import type { Proto4Border, Proto4Cell, Proto4CellStyle, Proto4Run, Proto4Sheet } from './types';
 
@@ -255,6 +256,15 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
           <ChartBox chart={chart} />
         </div>
       ))}
+      {sheet.oles.map((ole, i) => {
+        const top = toActualY(ole.y);
+        const height = toActualY(ole.y + ole.h) - top;
+        return (
+          <div key={`ole-${i}`} style={{ position: 'absolute', left: ole.x, top, width: ole.w, height }}>
+            <OleBox ole={ole} image={images[ole.preview]} />
+          </div>
+        );
+      })}
       {sheet.shapes.map((shape, i) => {
         const top = toActualY(shape.y);
         const height = toActualY(shape.y + shape.h) - top;

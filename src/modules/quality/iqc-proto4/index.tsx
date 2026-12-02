@@ -5,10 +5,11 @@ import SheetGrid from './SheetGrid';
 import type { Proto4Workbook } from './types';
 
 /**
- * Univer 없이 xlsx를 직접 파싱해 렌더링하는 실험 화면(3단계: 차트).
+ * Univer 없이 xlsx를 직접 파싱해 렌더링하는 실험 화면(4단계: OLE).
  * 백엔드(ExcelJS)가 셀 값/폰트/배경/테두리/숫자 서식/병합/행열 크기와 테마 폰트 매핑을
  * 처리해 JSON으로 내려주고, 이 화면은 그것을 HTML 테이블로 그린다.
- * 이미지, 차트, 도형은 시트 좌표(px)로 절대 배치한다. OLE는 다음 단계에서 다룬다.
+ * 이미지, 차트, 도형, OLE 개체는 시트 좌표(px)로 절대 배치한다.
+ * 개체 포장기로 첨부한 파일은 이름표를 눌러 열고, 그 밖의 OLE 개체는 이름표만 표시한다.
  *
  * 백엔드: POST /quality/iqc-proto4/upload (multipart, xlsx) -> { workbook, fileName }
  */
@@ -46,10 +47,10 @@ export default function IQCProto4Index() {
 
   return (
     <div style={{ padding: 16 }}>
-      <h2>IQC 프로토타입4 (Univer 없이 직접 파싱, 3단계: 차트)</h2>
+      <h2>IQC 프로토타입4 (Univer 없이 직접 파싱, 4단계: OLE)</h2>
       <p style={{ color: '#666', fontSize: 13 }}>
         실제 서비스 메뉴가 아닙니다. 라이선스 의존 없이 백엔드(ExcelJS)가 xlsx를 파싱하고 브라우저가 HTML 테이블로 직접
-        그립니다. OLE는 아직 표시되지 않습니다.
+        그립니다. 첨부 파일(OLE)은 이름표를 누르면 열립니다.
       </p>
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>
