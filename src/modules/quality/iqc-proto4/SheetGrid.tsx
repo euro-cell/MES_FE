@@ -77,6 +77,9 @@ function cellCss(style: Proto4CellStyle, cell: Proto4Cell): CSSProperties {
   };
 }
 
+// Excel은 첨자를 지정한 크기의 약 2/3로 그린다.
+const SCRIPT_SCALE = 0.67;
+
 function runCss(run: Proto4Run): CSSProperties {
   const decorations = [run.u ? 'underline' : '', run.st ? 'line-through' : ''].filter(Boolean).join(' ');
   return {
@@ -84,7 +87,10 @@ function runCss(run: Proto4Run): CSSProperties {
     fontStyle: run.i ? 'italic' : undefined,
     textDecoration: decorations || undefined,
     color: run.color,
-    fontSize: run.size ? `${run.size}pt` : undefined,
+    fontSize: run.size ? `${run.va ? run.size * SCRIPT_SCALE : run.size}pt` : run.va ? `${SCRIPT_SCALE}em` : undefined,
+    verticalAlign: run.va,
+    // 첨자 때문에 행이 높아지지 않게 한다.
+    lineHeight: run.va ? 0 : undefined,
   };
 }
 
