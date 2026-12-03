@@ -6,7 +6,7 @@ import ShapeBox from './ShapeBox';
 import type { Proto4Border, Proto4Cell, Proto4CellStyle, Proto4Run, Proto4Sheet } from './types';
 
 const GRIDLINE = '1px solid #e3e3e3';
-const PT_TO_PX = 96 / 72;
+const CELL_PADDING_X = 3;
 
 const BORDER_CSS: Record<string, string> = {
   thin: '1px solid',
@@ -88,12 +88,13 @@ function runCss(run: Proto4Run): CSSProperties {
   };
 }
 
-// 한글/한자 등 전각 문자는 글자 크기만큼, 그 외는 0.55배로 어림해 텍스트 폭을 추정한다.
-function estimateTextWidth(text: string, fontSizePt: number): number {
-  const px = fontSizePt * PT_TO_PX;
-  let width = 0;
-  for (const ch of text) width += ch.charCodeAt(0) >= 0x2e80 ? px : px * 0.55;
-  return width + 8;
+let measureContext: CanvasRenderingContext2D | null | undefined;
+
+function textWidth(text: string, style: Proto4CellStyle): number {
+  measureContext ??= document.createElement('canvas').getContext('2d');
+  if (!measureContext) return 0;
+  measureContext.font = `${style.italic ? 'italic' : 'normal'} ${style.bold ? 700 : 400} ${style.fontSize}pt ${style.fontFamily}`;
+  return measureContext.measureText(text).width;
 }
 
 interface SheetGridProps {
@@ -105,7 +106,7 @@ interface SheetGridProps {
 const NO_CROP = { l: 0, t: 0, r: 0, b: 0 };
 
 export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
-  const { cellMap, mergeMap, covered, overflowSpan } = useMemo(() => {
+  const { cellMap, mergeMap, covered, overflowWidth, spilledOver } = useMemo(() => {
     const colCount = sheet.colCount;
     const cellMap = new Map<number, Proto4Cell>();
     for (const cell of sheet.cells) cellMap.set(cell.r * colCount + cell.c, cell);
@@ -124,29 +125,34 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
       }
     }
 
-    // Excel은 줄바꿈 없는 왼쪽 정렬 텍스트가 길면 오른쪽의 빈 셀 위로 넘쳐 보인다. colSpan으로 흉내 낸다.
-    const overflowSpan = new Map<number, number>();
+    // Excel은 줄바꿈 없는 왼쪽 정렬 텍스트가 길면 값이 없는 오른쪽 셀 위로 넘쳐 보인다.
+    // 그 셀들의 배경과 테두리는 남아야 하므로 합치지 않고, 글자가 쓸 수 있는 너비만 구한다.
+    const overflowWidth = new Map<number, number>();
+    // 글자가 실제로 지나가는 셀. Excel처럼 이 셀 왼쪽의 기본 눈금선을 숨긴다.
+    const spilledOver = new Set<number>();
     for (const cell of sheet.cells) {
       const key = cell.r * colCount + cell.c;
       const style = styles[cell.s];
       if (cell.k !== 's' || cell.v === '' || style.wrap || mergeMap.has(key)) continue;
       if (effectiveAlign(style, cell) !== 'left') continue;
 
-      let need = estimateTextWidth(cell.v, style.fontSize) - sheet.colWidths[cell.c];
-      let next = cell.c + 1;
-      while (need > 0 && next < colCount) {
+      const needed = textWidth(cell.v, style) + CELL_PADDING_X * 2;
+      let width = sheet.colWidths[cell.c];
+      if (needed <= width) continue;
+      let previous = style;
+      for (let next = cell.c + 1; next < colCount; next++) {
         const nextKey = cell.r * colCount + next;
-        if (cellMap.has(nextKey) || covered.has(nextKey) || mergeMap.has(nextKey)) break;
-        need -= sheet.colWidths[next];
-        next++;
+        const neighbor = cellMap.get(nextKey);
+        if (neighbor?.v || covered.has(nextKey) || mergeMap.has(nextKey)) break;
+        const neighborStyle = neighbor ? styles[neighbor.s] : null;
+        if (width < needed && !previous.borderRight && !neighborStyle?.borderLeft) spilledOver.add(nextKey);
+        width += sheet.colWidths[next];
+        previous = neighborStyle ?? { ...previous, borderRight: null };
       }
-      if (next > cell.c + 1) {
-        overflowSpan.set(key, next - cell.c);
-        for (let c = cell.c + 1; c < next; c++) covered.add(cell.r * colCount + c);
-      }
+      if (width > sheet.colWidths[cell.c]) overflowWidth.set(key, width - CELL_PADDING_X * 2);
     }
 
-    return { cellMap, mergeMap, covered, overflowSpan };
+    return { cellMap, mergeMap, covered, overflowWidth, spilledOver };
   }, [sheet, styles]);
 
   const totalWidth = sheet.colWidths.reduce((sum, w) => sum + w, 0);
@@ -200,27 +206,30 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
 
                 const cell = cellMap.get(key);
                 const merge = mergeMap.get(key);
-                const css: CSSProperties = cell ? cellCss(styles[cell.s], cell) : EMPTY_CELL_CSS;
+                const base: CSSProperties = cell ? cellCss(styles[cell.s], cell) : EMPTY_CELL_CSS;
+                const css: CSSProperties = spilledOver.has(key) ? { ...base, borderLeft: 'hidden' } : base;
+                const spill = overflowWidth.get(key);
+                const content = cell?.runs
+                  ? cell.runs.map((run, i) => (
+                      <span key={i} style={runCss(run)}>
+                        {run.t}
+                      </span>
+                    ))
+                  : cell?.v;
 
                 return (
                   <td
                     key={c}
                     rowSpan={merge?.rowSpan}
-                    colSpan={merge?.colSpan ?? overflowSpan.get(key)}
+                    colSpan={merge?.colSpan}
                     style={{
-                      padding: '0 3px',
-                      overflow: 'hidden',
+                      padding: `0 ${CELL_PADDING_X}px`,
+                      overflow: spill ? 'visible' : 'hidden',
                       textOverflow: 'clip',
                       ...css,
                     }}
                   >
-                    {cell?.runs
-                      ? cell.runs.map((run, i) => (
-                          <span key={i} style={runCss(run)}>
-                            {run.t}
-                          </span>
-                        ))
-                      : cell?.v}
+                    {spill ? <div style={{ width: spill, overflow: 'hidden' }}>{content}</div> : content}
                   </td>
                 );
               })}
