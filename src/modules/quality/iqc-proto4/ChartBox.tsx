@@ -219,6 +219,8 @@ function dataset(series: Proto4Series, horizontal: boolean) {
     backgroundColor: series.pointColors ?? series.color,
     borderColor: isPie ? '#ffffff' : series.color,
     borderWidth: isBar ? 0 : isPie ? 1 : 2,
+    // 범례 표시 모양. 막대는 네모, 표식이 있는 계열은 점, 선만 있는 계열은 선으로 보인다.
+    pointStyle: isBar ? ('rect' as const) : series.showMarker ? ('circle' as const) : ('line' as const),
     showLine: series.showLine,
     pointRadius: series.showMarker ? 3 : 0,
     tension: series.smooth ? 0.3 : 0,
@@ -247,7 +249,8 @@ function ChartBox({ chart }: { chart: Proto4Chart }) {
   const isScatter = first.type === 'scatter';
   const categories = chart.series.find((s) => s.categories.length)?.categories;
   const length = Math.max(...chart.series.map((s) => s.values.length));
-  const labels = Array.from({ length }, (_, i) => categories?.[i] ?? String(i + 1));
+  // 항목 이름이 있는 차트에서 이름이 모자라거나 빈 칸은 Excel처럼 비워 둔다. 이름이 아예 없으면 번호를 쓴다.
+  const labels = Array.from({ length }, (_, i) => (categories ? (categories[i] ?? '') : String(i + 1)));
 
   const showTable = chart.dataTable && !isPie && !chart.horizontal && !isScatter;
   // 세로 값 축(누적 제외)에는 Excel의 자동 범위를 적용한다. 값이 전부 0이거나 없으면 Excel도 기본 범위(0~1)를 쓴다.
@@ -326,7 +329,11 @@ function ChartBox({ chart }: { chart: Proto4Chart }) {
       dataTable: table,
       // Excel은 제목과 그래프 영역 사이가 더 넓다. 스펙 라인 도형의 세로 위치에 영향을 준다.
       title: { display: !!chart.title, text: chart.title.split('\n'), padding: { top: 10, bottom: 25 } },
-      legend: { display: !!chart.legend, position: chart.legend ?? 'right' },
+      legend: {
+        display: !!chart.legend,
+        position: chart.legend ?? 'right',
+        labels: { usePointStyle: !isPie, boxHeight: 8 },
+      },
       datalabels: {
         anchor: isPie ? 'center' : 'end',
         align: isPie ? 'center' : 'end',

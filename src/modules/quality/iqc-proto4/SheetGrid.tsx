@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import ChartBox from './ChartBox';
+import { frozenCounts, frozenCss } from './frozenPanes';
 import NoticeBox from './NoticeBox';
 import OleBox from './OleBox';
 import ShapeBox from './ShapeBox';
@@ -79,13 +80,27 @@ function cellCss(style: Proto4CellStyle, cell: Proto4Cell): CSSProperties {
   };
 }
 
-// 데이터 막대는 셀 배경 위, 글자 아래에 왼쪽부터 그린다. 그라데이션 막대는 오른쪽으로 옅어진다.
-function barCss(bar: Proto4Cell['bar']): CSSProperties {
-  if (!bar) return {};
+// 배경 위, 글자 아래에 겹쳐 그리는 표시. 메모는 Excel처럼 오른쪽 위의 빨간 삼각형,
+// 데이터 막대는 왼쪽부터 그리며 그라데이션 막대는 오른쪽으로 옅어진다.
+function decorationCss(cell: Proto4Cell | undefined): CSSProperties {
+  const layers: { image: string; size: string; position: string }[] = [];
+  if (cell?.note) {
+    layers.push({
+      image: 'linear-gradient(225deg, #d32f2f 50%, transparent 50%)',
+      size: '7px 7px',
+      position: 'right top',
+    });
+  }
+  if (cell?.bar) {
+    const { color, gradient, ratio } = cell.bar;
+    const image = `linear-gradient(to right, ${color}, ${gradient ? `${color}26` : color})`;
+    layers.push({ image, size: `${ratio * 100}% 80%`, position: 'left center' });
+  }
+  if (!layers.length) return {};
   return {
-    backgroundImage: `linear-gradient(to right, ${bar.color}, ${bar.gradient ? `${bar.color}26` : bar.color})`,
-    backgroundSize: `${bar.ratio * 100}% 80%`,
-    backgroundPosition: 'left center',
+    backgroundImage: layers.map((l) => l.image).join(', '),
+    backgroundSize: layers.map((l) => l.size).join(', '),
+    backgroundPosition: layers.map((l) => l.position).join(', '),
     backgroundRepeat: 'no-repeat',
   };
 }
@@ -220,11 +235,97 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
     return rowTops[sheet.rowHeights.length] + (y - cum);
   };
 
+  const frozen = frozenCounts(sheet);
+  const rowOffsets: number[] = [];
+  for (let r = 0, y = 0; r < frozen.rows; y += sheet.rowHeights[r], r++) rowOffsets.push(rowTops?.[r] ?? y);
+  const colOffsets: number[] = [];
+  for (let c = 0, x = 0; c < frozen.cols; x += sheet.colWidths[c], c++) colOffsets.push(x);
+
+  // 고정 행은 항상 그린다. 일부 행만 그리는 시트는 고정 행과 보이는 범위 사이를 빈 행으로 채운다.
+  const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
+  const frozenHeight = sheet.rowHeights.slice(0, frozen.rows).reduce((total, height) => total + height, 0);
+  const gap = Math.max(0, rowWindow.before - frozenHeight);
+
+  // 겹침 테두리(collapse)는 고정 칸을 따라 움직이지 않아 아래 내용이 비친다. 틀 고정 시트는 테두리를 분리해,
+  // 이웃과 맞닿는 선을 위 칸의 아래와 왼쪽 칸의 오른쪽에만 그린다.
+  const separate = frozen.rows > 0 || frozen.cols > 0;
+  const styleAt = (r: number, c: number) => {
+    // 마지막 열 너머의 키는 다음 행 첫 칸과 겹치므로 걸러야 한다.
+    if (c >= sheet.colCount) return undefined;
+    const cell = cellMap.get(r * sheet.colCount + c);
+    return cell ? styles[cell.s] : undefined;
+  };
+  const separateBorders = (r: number, c: number, rowSpan: number, colSpan: number): CSSProperties => {
+    const own = styleAt(r, c);
+    const below = styleAt(r + rowSpan, c);
+    const right = styleAt(r, c + colSpan);
+    const spills = c + colSpan < sheet.colCount && spilledOver.has(r * sheet.colCount + c + colSpan);
+    return {
+      borderTop: r === 0 ? borderToCss(own?.borderTop ?? null) : 'none',
+      borderLeft: c === 0 ? borderToCss(own?.borderLeft ?? null) : 'none',
+      borderBottom: borderToCss(own?.borderBottom ?? below?.borderTop ?? null),
+      borderRight: spills ? 'none' : borderToCss(own?.borderRight ?? right?.borderLeft ?? null),
+    };
+  };
+
+  const renderRow = (r: number) => {
+    const h = sheet.rowHeights[r];
+    return (
+      <tr key={r} style={{ height: h, display: h === 0 ? 'none' : undefined }}>
+        {sheet.colWidths.map((_, c) => {
+          const key = r * sheet.colCount + c;
+          if (covered.has(key)) return null;
+
+          const cell = cellMap.get(key);
+          const merge = mergeMap.get(key);
+          const base: CSSProperties = cell ? cellCss(styles[cell.s], cell) : EMPTY_CELL_CSS;
+          const css: CSSProperties = spilledOver.has(key) ? { ...base, borderLeft: 'hidden' } : base;
+          const spill = overflowWidth.get(key);
+          const content = cell?.runs
+            ? cell.runs.map((run, i) => (
+                <span key={i} style={runCss(run)}>
+                  {run.t}
+                </span>
+              ))
+            : cell?.v;
+          // 큰 시트는 내용 때문에 행이 높아지지 않게 잘라, 위치 계산이 지정 높이와 어긋나지 않게 한다.
+          let maxHeight: number | undefined;
+          if (rowWindow.partial) {
+            const spanned = sheet.rowHeights.slice(r, r + (merge?.rowSpan ?? 1));
+            maxHeight = Math.max(0, spanned.reduce((sum, height) => sum + height, 0) - 1);
+          }
+          const clipped = !!content && (spill !== undefined || maxHeight !== undefined);
+
+          return (
+            <td
+              key={c}
+              rowSpan={merge?.rowSpan}
+              colSpan={merge?.colSpan}
+              title={cell?.note}
+              style={{
+                padding: `0 ${CELL_PADDING_X}px`,
+                overflow: spill ? 'visible' : 'hidden',
+                textOverflow: 'clip',
+                ...css,
+                ...(separate && separateBorders(r, c, merge?.rowSpan ?? 1, merge?.colSpan ?? 1)),
+                ...frozenCss(rowOffsets[r], colOffsets[c], css.backgroundColor),
+                ...decorationCss(cell),
+              }}
+            >
+              {clipped ? <div style={{ width: spill, maxHeight, overflow: 'hidden' }}>{content}</div> : content}
+            </td>
+          );
+        })}
+      </tr>
+    );
+  };
+
   return (
     <div ref={wrapRef} style={{ position: 'relative', width: totalWidth }}>
       <table
         style={{
-          borderCollapse: 'collapse',
+          borderCollapse: separate ? 'separate' : 'collapse',
+          borderSpacing: 0,
           tableLayout: 'fixed',
           width: totalWidth,
         }}
@@ -235,55 +336,9 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
           ))}
         </colgroup>
         <tbody ref={bodyRef}>
-          {rowWindow.before > 0 && <SpacerRow height={rowWindow.before} colSpan={sheet.colCount} />}
-          {sheet.rowHeights.slice(rowWindow.start, rowWindow.end).map((h, i) => {
-            const r = rowWindow.start + i;
-            return (
-              <tr key={r} style={{ height: h, display: h === 0 ? 'none' : undefined }}>
-                {sheet.colWidths.map((_, c) => {
-                  const key = r * sheet.colCount + c;
-                  if (covered.has(key)) return null;
-
-                  const cell = cellMap.get(key);
-                  const merge = mergeMap.get(key);
-                  const base: CSSProperties = cell ? cellCss(styles[cell.s], cell) : EMPTY_CELL_CSS;
-                  const css: CSSProperties = spilledOver.has(key) ? { ...base, borderLeft: 'hidden' } : base;
-                  const spill = overflowWidth.get(key);
-                  const content = cell?.runs
-                    ? cell.runs.map((run, i) => (
-                        <span key={i} style={runCss(run)}>
-                          {run.t}
-                        </span>
-                      ))
-                    : cell?.v;
-                  // 큰 시트는 내용 때문에 행이 높아지지 않게 잘라, 위치 계산이 지정 높이와 어긋나지 않게 한다.
-                  let maxHeight: number | undefined;
-                  if (rowWindow.partial) {
-                    const spanned = sheet.rowHeights.slice(r, r + (merge?.rowSpan ?? 1));
-                    maxHeight = Math.max(0, spanned.reduce((sum, height) => sum + height, 0) - 1);
-                  }
-                  const clipped = !!content && (spill !== undefined || maxHeight !== undefined);
-
-                  return (
-                    <td
-                      key={c}
-                      rowSpan={merge?.rowSpan}
-                      colSpan={merge?.colSpan}
-                      style={{
-                        padding: `0 ${CELL_PADDING_X}px`,
-                        overflow: spill ? 'visible' : 'hidden',
-                        textOverflow: 'clip',
-                        ...css,
-                        ...barCss(cell?.bar),
-                      }}
-                    >
-                      {clipped ? <div style={{ width: spill, maxHeight, overflow: 'hidden' }}>{content}</div> : content}
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
+          {range(0, frozen.rows).map(renderRow)}
+          {gap > 0 && <SpacerRow height={gap} colSpan={sheet.colCount} />}
+          {range(Math.max(rowWindow.start, frozen.rows), rowWindow.end).map(renderRow)}
           {rowWindow.after > 0 && <SpacerRow height={rowWindow.after} colSpan={sheet.colCount} />}
         </tbody>
       </table>
