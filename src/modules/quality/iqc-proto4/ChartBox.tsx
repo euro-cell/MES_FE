@@ -224,9 +224,9 @@ function dataset(series: Proto4Series, horizontal: boolean) {
     tension: series.smooth ? 0.3 : 0,
     fill: series.type === 'area',
     ...(!isPie && {
-      xAxisID: 'x',
-      yAxisID: series.secondary ? 'y2' : 'y',
-      ...(horizontal && { xAxisID: series.secondary ? 'y2' : 'y', yAxisID: 'x' }),
+      // 가로 막대는 값 축이 x(보조 축은 y2), 항목 축이 y다.
+      xAxisID: horizontal && series.secondary ? 'y2' : 'x',
+      yAxisID: !horizontal && series.secondary ? 'y2' : 'y',
     }),
     datalabels: {
       display: series.showValues,
@@ -270,7 +270,12 @@ function ChartBox({ chart }: { chart: Proto4Chart }) {
           // 데이터 표의 첫 행이 항목 이름을 대신한다.
           ...(showTable && { ticks: { display: false } }),
         },
-        y: { ...(chart.horizontal ? categoryScale : valueScale), position: 'left' as const },
+        y: {
+          ...(chart.horizontal ? categoryScale : valueScale),
+          position: 'left' as const,
+          // Excel의 가로 막대는 첫 항목이 아래에 있고, Chart.js는 위에 있다.
+          ...(chart.horizontal && { reverse: !chart.xAxis.reverse }),
+        },
         ...(chart.y2Axis && {
           y2: {
             ...scale(chart.y2Axis, true, chart.stacked),
