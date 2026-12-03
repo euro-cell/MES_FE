@@ -102,6 +102,8 @@ interface SheetGridProps {
   images: string[];
 }
 
+const NO_CROP = { l: 0, t: 0, r: 0, b: 0 };
+
 export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
   const { cellMap, mergeMap, covered, overflowSpan } = useMemo(() => {
     const colCount = sheet.colCount;
@@ -226,22 +228,42 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
           ))}
         </tbody>
       </table>
-      {sheet.images.map((im, i) => (
-        <img
-          key={i}
-          src={images[im.img]}
-          alt=''
-          draggable={false}
-          style={{
-            position: 'absolute',
-            left: im.x,
-            top: toActualY(im.y),
-            width: im.w,
-            height: toActualY(im.y + im.h) - toActualY(im.y),
-            pointerEvents: 'none',
-          }}
-        />
-      ))}
+      {sheet.images.map((im, i) => {
+        const top = toActualY(im.y);
+        const height = toActualY(im.y + im.h) - top;
+        const { l, t, r, b } = im.crop ?? NO_CROP;
+        // 남길 영역이 상자를 채우도록 그림을 키운 뒤, 잘라낸 만큼 밖으로 밀어낸다.
+        const width = im.w / (1 - l - r);
+        const fullHeight = height / (1 - t - b);
+        return (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              left: im.x,
+              top,
+              width: im.w,
+              height,
+              overflow: 'hidden',
+              pointerEvents: 'none',
+            }}
+          >
+            <img
+              src={images[im.img]}
+              alt=''
+              draggable={false}
+              style={{
+                position: 'absolute',
+                left: -l * width,
+                top: -t * fullHeight,
+                width,
+                height: fullHeight,
+                maxWidth: 'none',
+              }}
+            />
+          </div>
+        );
+      })}
       {sheet.charts.map((chart, i) => (
         <div
           key={`${sheet.name}-chart-${i}`}
