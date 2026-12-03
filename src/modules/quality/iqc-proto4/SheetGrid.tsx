@@ -77,6 +77,17 @@ function cellCss(style: Proto4CellStyle, cell: Proto4Cell): CSSProperties {
   };
 }
 
+// 데이터 막대는 셀 배경 위, 글자 아래에 왼쪽부터 그린다. 그라데이션 막대는 오른쪽으로 옅어진다.
+function barCss(bar: Proto4Cell['bar']): CSSProperties {
+  if (!bar) return {};
+  return {
+    backgroundImage: `linear-gradient(to right, ${bar.color}, ${bar.gradient ? `${bar.color}26` : bar.color})`,
+    backgroundSize: `${bar.ratio * 100}% 80%`,
+    backgroundPosition: 'left center',
+    backgroundRepeat: 'no-repeat',
+  };
+}
+
 // Excel은 첨자를 지정한 크기의 약 2/3로 그린다.
 const SCRIPT_SCALE = 0.67;
 
@@ -233,6 +244,7 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
                       overflow: spill ? 'visible' : 'hidden',
                       textOverflow: 'clip',
                       ...css,
+                      ...barCss(cell?.bar),
                     }}
                   >
                     {spill ? <div style={{ width: spill, overflow: 'hidden' }}>{content}</div> : content}
