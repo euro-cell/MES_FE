@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import ChartBox from './ChartBox';
 import OleBox from './OleBox';
 import ShapeBox from './ShapeBox';
+import { useRowWindow } from './useRowWindow';
 import type { Proto4Border, Proto4Cell, Proto4CellStyle, Proto4Run, Proto4Sheet } from './types';
 
 const GRIDLINE = '1px solid #e3e3e3';
@@ -122,6 +123,15 @@ interface SheetGridProps {
 
 const NO_CROP = { l: 0, t: 0, r: 0, b: 0 };
 
+/** 그리지 않는 행들의 높이를 대신 차지하는 행 */
+function SpacerRow({ height, colSpan }: { height: number; colSpan: number }) {
+  return (
+    <tr style={{ height }}>
+      <td colSpan={colSpan} style={{ padding: 0 }} />
+    </tr>
+  );
+}
+
 export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
   const { cellMap, mergeMap, covered, overflowWidth, spilledOver } = useMemo(() => {
     const colCount = sheet.colCount;
@@ -174,23 +184,26 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
 
   const totalWidth = sheet.colWidths.reduce((sum, w) => sum + w, 0);
 
-  // 테두리 등으로 행이 지정 높이보다 조금씩 커지므로, 실제 렌더된 행 위치로 이미지 y를 보정한다.
   const wrapRef = useRef<HTMLDivElement>(null);
+  const rowWindow = useRowWindow(sheet, wrapRef);
+
+  // 테두리 등으로 행이 지정 높이보다 조금씩 커지므로, 실제 렌더된 행 위치로 이미지 y를 보정한다.
+  // 일부 행만 그리는 큰 시트는 행 높이를 지정값에 고정하므로 보정하지 않는다.
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const [rowTops, setRowTops] = useState<number[] | null>(null);
   useLayoutEffect(() => {
     const wrap = wrapRef.current;
     const body = bodyRef.current;
-    if (!wrap || !body) return;
+    if (!wrap || !body || rowWindow.partial) return;
     const base = wrap.getBoundingClientRect().top;
     const tops = Array.from(body.rows, (row) => row.getBoundingClientRect().top - base);
     tops.push(body.getBoundingClientRect().bottom - base);
     setRowTops(tops);
-  }, [sheet, styles]);
+  }, [sheet, styles, rowWindow.partial]);
 
   const toActualY = (y: number): number => {
     // 시트를 바꾼 직후의 첫 렌더에는 이전 시트의 측정값이 남아 있을 수 있다.
-    if (rowTops?.length !== sheet.rowHeights.length + 1) return y;
+    if (rowWindow.partial || rowTops?.length !== sheet.rowHeights.length + 1) return y;
     let cum = 0;
     for (let r = 0; r < sheet.rowHeights.length; r++) {
       const next = cum + sheet.rowHeights[r];
@@ -215,44 +228,56 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
           ))}
         </colgroup>
         <tbody ref={bodyRef}>
-          {sheet.rowHeights.map((h, r) => (
-            <tr key={r} style={{ height: h, display: h === 0 ? 'none' : undefined }}>
-              {sheet.colWidths.map((_, c) => {
-                const key = r * sheet.colCount + c;
-                if (covered.has(key)) return null;
+          {rowWindow.before > 0 && <SpacerRow height={rowWindow.before} colSpan={sheet.colCount} />}
+          {sheet.rowHeights.slice(rowWindow.start, rowWindow.end).map((h, i) => {
+            const r = rowWindow.start + i;
+            return (
+              <tr key={r} style={{ height: h, display: h === 0 ? 'none' : undefined }}>
+                {sheet.colWidths.map((_, c) => {
+                  const key = r * sheet.colCount + c;
+                  if (covered.has(key)) return null;
 
-                const cell = cellMap.get(key);
-                const merge = mergeMap.get(key);
-                const base: CSSProperties = cell ? cellCss(styles[cell.s], cell) : EMPTY_CELL_CSS;
-                const css: CSSProperties = spilledOver.has(key) ? { ...base, borderLeft: 'hidden' } : base;
-                const spill = overflowWidth.get(key);
-                const content = cell?.runs
-                  ? cell.runs.map((run, i) => (
-                      <span key={i} style={runCss(run)}>
-                        {run.t}
-                      </span>
-                    ))
-                  : cell?.v;
+                  const cell = cellMap.get(key);
+                  const merge = mergeMap.get(key);
+                  const base: CSSProperties = cell ? cellCss(styles[cell.s], cell) : EMPTY_CELL_CSS;
+                  const css: CSSProperties = spilledOver.has(key) ? { ...base, borderLeft: 'hidden' } : base;
+                  const spill = overflowWidth.get(key);
+                  const content = cell?.runs
+                    ? cell.runs.map((run, i) => (
+                        <span key={i} style={runCss(run)}>
+                          {run.t}
+                        </span>
+                      ))
+                    : cell?.v;
+                  // 큰 시트는 내용 때문에 행이 높아지지 않게 잘라, 위치 계산이 지정 높이와 어긋나지 않게 한다.
+                  let maxHeight: number | undefined;
+                  if (rowWindow.partial) {
+                    const spanned = sheet.rowHeights.slice(r, r + (merge?.rowSpan ?? 1));
+                    maxHeight = Math.max(0, spanned.reduce((sum, height) => sum + height, 0) - 1);
+                  }
+                  const clipped = !!content && (spill !== undefined || maxHeight !== undefined);
 
-                return (
-                  <td
-                    key={c}
-                    rowSpan={merge?.rowSpan}
-                    colSpan={merge?.colSpan}
-                    style={{
-                      padding: `0 ${CELL_PADDING_X}px`,
-                      overflow: spill ? 'visible' : 'hidden',
-                      textOverflow: 'clip',
-                      ...css,
-                      ...barCss(cell?.bar),
-                    }}
-                  >
-                    {spill ? <div style={{ width: spill, overflow: 'hidden' }}>{content}</div> : content}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
+                  return (
+                    <td
+                      key={c}
+                      rowSpan={merge?.rowSpan}
+                      colSpan={merge?.colSpan}
+                      style={{
+                        padding: `0 ${CELL_PADDING_X}px`,
+                        overflow: spill ? 'visible' : 'hidden',
+                        textOverflow: 'clip',
+                        ...css,
+                        ...barCss(cell?.bar),
+                      }}
+                    >
+                      {clipped ? <div style={{ width: spill, maxHeight, overflow: 'hidden' }}>{content}</div> : content}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+          {rowWindow.after > 0 && <SpacerRow height={rowWindow.after} colSpan={sheet.colCount} />}
         </tbody>
       </table>
       {sheet.images.map((im, i) => {
