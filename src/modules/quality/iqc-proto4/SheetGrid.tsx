@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import ChartBox from './ChartBox';
+import NoticeBox from './NoticeBox';
 import OleBox from './OleBox';
 import ShapeBox from './ShapeBox';
 import { useRowWindow } from './useRowWindow';
@@ -122,6 +123,12 @@ interface SheetGridProps {
 }
 
 const NO_CROP = { l: 0, t: 0, r: 0, b: 0 };
+const REPASTE_STEPS = [
+  'Excel에서 이 위치의 그림을 선택하고 잘라냅니다(Ctrl+X).',
+  '[홈] 탭 > [붙여넣기] 아래 화살표 > [선택하여 붙여넣기]를 누릅니다.',
+  '[그림(PNG)]을 선택하고 [확인]을 누릅니다.',
+  '위치와 크기를 맞추고 저장한 뒤 다시 업로드합니다.',
+];
 
 /** 그리지 않는 행들의 높이를 대신 차지하는 행 */
 function SpacerRow({ height, colSpan }: { height: number; colSpan: number }) {
@@ -283,6 +290,21 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
       {sheet.images.map((im, i) => {
         const top = toActualY(im.y);
         const height = toActualY(im.y + im.h) - top;
+        if (im.unsupported) {
+          return (
+            <div
+              key={`${sheet.name}-image-${i}`}
+              style={{ position: 'absolute', left: im.x, top, width: im.w, height }}
+            >
+              <NoticeBox
+                name={`${im.unsupported} 그림`}
+                label='표시할 수 없는 그림'
+                message={`${im.unsupported} 형식의 그림이라 여기에 표시할 수 없습니다. 원본에는 내용이 있으니 Excel에서 확인하거나 아래처럼 바꿔 주세요.`}
+                steps={REPASTE_STEPS}
+              />
+            </div>
+          );
+        }
         const { l, t, r, b } = im.crop ?? NO_CROP;
         // 남길 영역이 상자를 채우도록 그림을 키운 뒤, 잘라낸 만큼 밖으로 밀어낸다.
         const width = im.w / (1 - l - r);
