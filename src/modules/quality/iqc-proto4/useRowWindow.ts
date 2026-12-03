@@ -2,8 +2,13 @@ import { useLayoutEffect, useMemo, useState } from 'react';
 import type { RefObject } from 'react';
 import type { Proto4Sheet } from './types';
 
-/** 셀 수가 이보다 많은 시트는 화면에 보이는 행만 그린다. */
+// 화면에 보이는 행만 그리면 브라우저 찾기(Ctrl+F)가 화면 밖을 찾지 못하므로, 정말 느린 시트에만 적용한다.
+/** 행이 이보다 많으면서 */
+const LARGE_SHEET_ROWS = 1_000;
+/** 셀 수도 이보다 많은 시트 */
 const LARGE_SHEET_CELLS = 20_000;
+/** 행 수와 관계없이 큰 시트로 보는 셀 수 */
+const HUGE_SHEET_CELLS = 60_000;
 /** 화면 위아래로 더 그려 두는 높이(px) */
 const OVERSCAN_PX = 600;
 /** 스크롤할 때마다 다시 그리지 않도록 범위를 이 행 수 단위로 맞춘다. */
@@ -25,7 +30,8 @@ export interface RowWindow {
  * 병합 셀이 잘리지 않도록 범위를 병합 영역 전체까지 넓힌다.
  */
 export function useRowWindow(sheet: Proto4Sheet, wrapRef: RefObject<HTMLDivElement | null>): RowWindow {
-  const partial = sheet.rowCount * sheet.colCount > LARGE_SHEET_CELLS;
+  const cells = sheet.rowCount * sheet.colCount;
+  const partial = cells > HUGE_SHEET_CELLS || (sheet.rowCount > LARGE_SHEET_ROWS && cells > LARGE_SHEET_CELLS);
   const [view, setView] = useState({ first: 0, last: 100 });
 
   /** offsets[r]는 r행 위쪽까지의 높이 합 */
