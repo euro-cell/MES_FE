@@ -291,7 +291,7 @@ export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
         const top = toActualY(ole.y);
         const height = toActualY(ole.y + ole.h) - top;
         return (
-          <div key={`ole-${i}`} style={{ position: 'absolute', left: ole.x, top, width: ole.w, height }}>
+          <div key={`${sheet.name}-ole-${i}`} style={{ position: 'absolute', left: ole.x, top, width: ole.w, height }}>
             <OleBox ole={ole} image={images[ole.preview]} />
           </div>
         );
