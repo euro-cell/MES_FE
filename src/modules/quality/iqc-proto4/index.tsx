@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { uploadIQCProto4Xlsx } from '../../../api/quality/IQCProto4Service';
 import { getErrorMessage } from '../../../api/errorHandler';
-import SheetGrid from './SheetGrid';
-import type { Proto4Workbook } from './types';
+import WorkbookViewer from '../shared/xlsx-viewer/WorkbookViewer';
+import type { XlsxWorkbook } from '../shared/xlsx-viewer/types';
 
 /**
  * Univer 없이 xlsx를 직접 파싱해 렌더링하는 실험 화면(4단계: OLE).
@@ -17,8 +17,9 @@ export default function IQCProto4Index() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
   const [fileName, setFileName] = useState('');
-  const [workbook, setWorkbook] = useState<Proto4Workbook | null>(null);
-  const [activeSheet, setActiveSheet] = useState(0);
+  const [workbook, setWorkbook] = useState<XlsxWorkbook | null>(null);
+  // 파일을 새로 올릴 때마다 뷰어의 시트 선택을 초기화한다.
+  const [version, setVersion] = useState(0);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -29,9 +30,8 @@ export default function IQCProto4Index() {
 
     try {
       const result = await uploadIQCProto4Xlsx(file);
-      const firstVisible = result.workbook.sheets.findIndex((s) => !s.hidden);
       setWorkbook(result.workbook);
-      setActiveSheet(Math.max(firstVisible, 0));
+      setVersion((v) => v + 1);
       setFileName(result.fileName);
       setStatus('ready');
     } catch (err) {
@@ -40,10 +40,6 @@ export default function IQCProto4Index() {
       setStatus('error');
     }
   };
-
-  const visibleSheets =
-    workbook?.sheets.map((sheet, index) => ({ sheet, index })).filter(({ sheet }) => !sheet.hidden) ?? [];
-  const current = workbook?.sheets[activeSheet];
 
   return (
     <div style={{ padding: 16 }}>
@@ -63,30 +59,8 @@ export default function IQCProto4Index() {
       {status === 'loading' && <p>업로드 및 파싱 중...</p>}
       {status === 'error' && <p style={{ color: 'crimson' }}>오류: {errorMsg}</p>}
 
-      {status === 'ready' && workbook && current ? (
-        <div style={{ border: '1px solid #ddd' }}>
-          <div style={{ display: 'flex', gap: 4, padding: 6, borderBottom: '1px solid #ddd', background: '#f7f7f7' }}>
-            {visibleSheets.map(({ sheet, index }) => (
-              <button
-                key={index}
-                type='button'
-                onClick={() => setActiveSheet(index)}
-                style={{
-                  padding: '4px 10px',
-                  border: '1px solid #ccc',
-                  background: index === activeSheet ? '#fff' : '#eee',
-                  fontWeight: index === activeSheet ? 700 : 400,
-                  cursor: 'pointer',
-                }}
-              >
-                {sheet.name}
-              </button>
-            ))}
-          </div>
-          <div style={{ height: '75vh', overflow: 'auto', background: '#fff' }}>
-            <SheetGrid sheet={current} styles={workbook.styles} images={workbook.images} />
-          </div>
-        </div>
+      {status === 'ready' && workbook ? (
+        <WorkbookViewer key={version} workbook={workbook} />
       ) : (
         status !== 'loading' && (
           <div

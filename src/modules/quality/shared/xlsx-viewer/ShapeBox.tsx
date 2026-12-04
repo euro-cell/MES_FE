@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { Proto4Shape } from './types';
+import type { XlsxShape } from './types';
 
 // 선 두께의 배수로 표현한 점선 모양
 const DASH_PATTERN: Record<string, number[]> = {
@@ -13,7 +13,7 @@ const DASH_PATTERN: Record<string, number[]> = {
   lgDashDot: [8, 3, 1, 3],
 };
 
-const JUSTIFY: Record<Proto4Shape['vAlign'], CSSProperties['justifyContent']> = {
+const JUSTIFY: Record<XlsxShape['vAlign'], CSSProperties['justifyContent']> = {
   top: 'flex-start',
   middle: 'center',
   bottom: 'flex-end',
@@ -25,7 +25,7 @@ function arrowPoints(x: number, y: number, fromX: number, fromY: number, size: n
   return `${x},${y} ${corner(0.45)} ${corner(-0.45)}`;
 }
 
-function LineShape({ shape, height }: { shape: Proto4Shape; height: number }) {
+function LineShape({ shape, height }: { shape: XlsxShape; height: number }) {
   const { line, w } = shape;
   if (!line) return null;
   const [x1, x2] = shape.flipH ? [w, 0] : [0, w];
@@ -49,7 +49,7 @@ function LineShape({ shape, height }: { shape: Proto4Shape; height: number }) {
   );
 }
 
-export default function ShapeBox({ shape, height }: { shape: Proto4Shape; height: number }) {
+export default function ShapeBox({ shape, height }: { shape: XlsxShape; height: number }) {
   if (shape.kind === 'line') return <LineShape shape={shape} height={height} />;
 
   return (

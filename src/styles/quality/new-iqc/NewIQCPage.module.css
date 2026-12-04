@@ -1,0 +1,98 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.uploadButton,
+.backButton,
+.deleteButton {
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.uploadButton {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.uploadButton:disabled,
+.deleteButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.deleteButton {
+  padding: 4px 10px;
+  color: #dc2626;
+}
+
+/* 파일이 많아도 뷰어가 밀려나지 않게 목록 높이를 제한한다. */
+.fileList {
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.fileTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.fileTable th,
+.fileTable td {
+  padding: 6px 12px;
+  text-align: center;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.fileTable th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.selected {
+  background: #eff6ff;
+}
+
+.fileName {
+  border: none;
+  background: none;
+  color: #1d4ed8;
+  cursor: pointer;
+}
+
+.selected .fileName {
+  font-weight: 700;
+}
+
+.empty {
+  padding: 40px 0;
+  border: 1px dashed #ddd;
+  text-align: center;
+  color: #999;
+}
+
+.error {
+  color: #dc2626;
+}

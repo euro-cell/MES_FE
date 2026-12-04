@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { Proto4Sheet } from './types';
+import type { XlsxSheet } from './types';
 
 /** 고정 영역이 이보다 크면 스크롤할 공간이 남지 않아 고정하지 않는다. */
 const MAX_FROZEN_HEIGHT = 400;
@@ -11,7 +11,7 @@ const sum = (sizes: number[]) => sizes.reduce((total, size) => total + size, 0);
  * 실제로 고정할 행과 열 수. 고정 칸은 그림, 차트 위에 그려지므로
  * 그 영역에 개체가 있으면 개체가 가려지지 않게 해당 방향을 고정하지 않는다.
  */
-export function frozenCounts(sheet: Proto4Sheet): { rows: number; cols: number } {
+export function frozenCounts(sheet: XlsxSheet): { rows: number; cols: number } {
   const overlays = [...sheet.images, ...sheet.charts, ...sheet.oles, ...sheet.shapes];
   const height = sum(sheet.rowHeights.slice(0, sheet.frozenRows));
   const width = sum(sheet.colWidths.slice(0, sheet.frozenCols));

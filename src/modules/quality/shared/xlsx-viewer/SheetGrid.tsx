@@ -6,7 +6,7 @@ import NoticeBox from './NoticeBox';
 import OleBox from './OleBox';
 import ShapeBox from './ShapeBox';
 import { useRowWindow } from './useRowWindow';
-import type { Proto4Border, Proto4Cell, Proto4CellStyle, Proto4Run, Proto4Sheet } from './types';
+import type { XlsxBorder, XlsxCell, XlsxCellStyle, XlsxRun, XlsxSheet } from './types';
 
 const GRIDLINE = '1px solid #e3e3e3';
 const CELL_PADDING_X = 3;
@@ -37,7 +37,7 @@ const ALIGN_CSS: Record<string, CSSProperties['textAlign']> = {
   distributed: 'justify',
 };
 
-function borderToCss(border: Proto4Border | null): string {
+function borderToCss(border: XlsxBorder | null): string {
   if (!border) return GRIDLINE;
   return `${BORDER_CSS[border.style] ?? '1px solid'} ${border.color}`;
 }
@@ -50,14 +50,14 @@ const EMPTY_CELL_CSS: CSSProperties = {
   borderLeft: GRIDLINE,
 };
 
-function effectiveAlign(style: Proto4CellStyle, cell: Proto4Cell): CSSProperties['textAlign'] {
+function effectiveAlign(style: XlsxCellStyle, cell: XlsxCell): CSSProperties['textAlign'] {
   if (style.align) return ALIGN_CSS[style.align] ?? 'left';
   if (cell.k === 'n') return 'right';
   if (cell.k === 'c') return 'center';
   return 'left';
 }
 
-function cellCss(style: Proto4CellStyle, cell: Proto4Cell): CSSProperties {
+function cellCss(style: XlsxCellStyle, cell: XlsxCell): CSSProperties {
   const decorations = [style.underline ? 'underline' : '', style.strike ? 'line-through' : '']
     .filter(Boolean)
     .join(' ');
@@ -82,7 +82,7 @@ function cellCss(style: Proto4CellStyle, cell: Proto4Cell): CSSProperties {
 
 // 배경 위, 글자 아래에 겹쳐 그리는 표시. 메모는 Excel처럼 오른쪽 위의 빨간 삼각형,
 // 데이터 막대는 왼쪽부터 그리며 그라데이션 막대는 오른쪽으로 옅어진다.
-function decorationCss(cell: Proto4Cell | undefined): CSSProperties {
+function decorationCss(cell: XlsxCell | undefined): CSSProperties {
   const layers: { image: string; size: string; position: string }[] = [];
   if (cell?.note) {
     layers.push({
@@ -108,7 +108,7 @@ function decorationCss(cell: Proto4Cell | undefined): CSSProperties {
 // Excel은 첨자를 지정한 크기의 약 2/3로 그린다.
 const SCRIPT_SCALE = 0.67;
 
-function runCss(run: Proto4Run): CSSProperties {
+function runCss(run: XlsxRun): CSSProperties {
   const decorations = [run.u ? 'underline' : '', run.st ? 'line-through' : ''].filter(Boolean).join(' ');
   return {
     fontWeight: run.b ? 700 : undefined,
@@ -124,7 +124,7 @@ function runCss(run: Proto4Run): CSSProperties {
 
 let measureContext: CanvasRenderingContext2D | null | undefined;
 
-function textWidth(text: string, style: Proto4CellStyle): number {
+function textWidth(text: string, style: XlsxCellStyle): number {
   measureContext ??= document.createElement('canvas').getContext('2d');
   if (!measureContext) return 0;
   measureContext.font = `${style.italic ? 'italic' : 'normal'} ${style.bold ? 700 : 400} ${style.fontSize}pt ${style.fontFamily}`;
@@ -132,8 +132,8 @@ function textWidth(text: string, style: Proto4CellStyle): number {
 }
 
 interface SheetGridProps {
-  sheet: Proto4Sheet;
-  styles: Proto4CellStyle[];
+  sheet: XlsxSheet;
+  styles: XlsxCellStyle[];
   images: string[];
 }
 
@@ -157,7 +157,7 @@ function SpacerRow({ height, colSpan }: { height: number; colSpan: number }) {
 export default function SheetGrid({ sheet, styles, images }: SheetGridProps) {
   const { cellMap, mergeMap, covered, overflowWidth, spilledOver } = useMemo(() => {
     const colCount = sheet.colCount;
-    const cellMap = new Map<number, Proto4Cell>();
+    const cellMap = new Map<number, XlsxCell>();
     for (const cell of sheet.cells) cellMap.set(cell.r * colCount + cell.c, cell);
 
     const mergeMap = new Map<number, { rowSpan: number; colSpan: number }>();

@@ -3,7 +3,7 @@ import { Chart as ChartJS, registerables } from 'chart.js';
 import type { ChartData, ChartOptions, Plugin, Scale } from 'chart.js';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { Chart } from 'react-chartjs-2';
-import type { Proto4Axis, Proto4Chart, Proto4Series } from './types';
+import type { XlsxAxis, XlsxChart, XlsxSeries } from './types';
 
 ChartJS.register(...registerables);
 
@@ -70,7 +70,7 @@ function applyExcelAutoRange(scale: Scale, axisMin: number | null, dataRange: Da
 }
 
 // isValue가 false인 축(항목 축)은 눈금 값 대신 항목 이름을 그대로 쓴다.
-function scale(axis: Proto4Axis, isValue: boolean, stacked: boolean, dataRange: DataRange | null = null) {
+function scale(axis: XlsxAxis, isValue: boolean, stacked: boolean, dataRange: DataRange | null = null) {
   return {
     display: !axis.hidden,
     stacked,
@@ -208,7 +208,7 @@ const dataTablePlugin: Plugin<'bar', DataTableOptions> = {
 const estimateWidth = (text: string): number =>
   [...text].reduce((sum, ch) => sum + (ch.charCodeAt(0) >= 0x2e80 ? 11 : 6.5), 0);
 
-function dataset(series: Proto4Series, horizontal: boolean) {
+function dataset(series: XlsxSeries, horizontal: boolean) {
   const isPie = series.type === 'pie' || series.type === 'doughnut';
   const isBar = series.type === 'bar';
   const isScatter = series.type === 'scatter';
@@ -240,7 +240,7 @@ function dataset(series: Proto4Series, horizontal: boolean) {
   };
 }
 
-function ChartBox({ chart }: { chart: Proto4Chart }) {
+function ChartBox({ chart }: { chart: XlsxChart }) {
   const first = chart.series[0];
   const boxStyle = { width: '100%', height: '100%', background: '#fff', border: '1px solid #d9d9d9' };
   if (!first) return <div style={{ ...boxStyle, color: '#999', fontSize: 12 }}>지원하지 않는 차트입니다.</div>;

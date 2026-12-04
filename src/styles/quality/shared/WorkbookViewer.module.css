@@ -1,0 +1,31 @@
+.viewer {
+  border: 1px solid #ddd;
+  background: #fff;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid #ddd;
+  background: #f7f7f7;
+}
+
+.tab,
+.activeTab {
+  padding: 4px 10px;
+  border: 1px solid #ccc;
+  background: #eee;
+  cursor: pointer;
+}
+
+.activeTab {
+  background: #fff;
+  font-weight: 700;
+}
+
+.sheet {
+  height: 75vh;
+  overflow: auto;
+}

@@ -1,7 +1,7 @@
 import NoticeBox from './NoticeBox';
-import type { Proto4Ole } from './types';
+import type { XlsxOle } from './types';
 
-type OleFile = NonNullable<Proto4Ole['file']>;
+type OleFile = NonNullable<XlsxOle['file']>;
 
 function openFile(file: OleFile) {
   const bytes = Uint8Array.from(atob(file.data), (ch) => ch.charCodeAt(0));
@@ -30,7 +30,7 @@ const EMBED_STEPS = [
  * OLE 개체. 첨부 파일이 있으면 파일 이름표를 눌러 열거나 내려받는다.
  * 그 밖에는 미리보기 그림을 브라우저가 그릴 수 있으면 그림으로, 아니면 이름표 상자로 표시한다.
  */
-export default function OleBox({ ole, image }: { ole: Proto4Ole; image: string | undefined }) {
+export default function OleBox({ ole, image }: { ole: XlsxOle; image: string | undefined }) {
   const { file } = ole;
   if (ole.linkName && !file) {
     return (

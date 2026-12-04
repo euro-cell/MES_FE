@@ -5,6 +5,7 @@ import SubmenuBar from '../../components/SubmenuBar';
 import styles from '../../styles/components/moduleIndex.module.css';
 
 const IQCIndex = lazy(() => import('./iqc'));
+const NewIQCIndex = lazy(() => import('./new-iqc'));
 const LQCIndex = lazy(() => import('./lqc'));
 const OQCIndex = lazy(() => import('./oqc'));
 const IQCProto2Index = lazy(() => import('./iqc-proto2'));
@@ -22,6 +23,7 @@ export default function QualityIndex() {
         <Suspense fallback={<div>로딩 중...</div>}>
           <Routes>
             <Route path='iqc/*' element={<IQCIndex />} />
+            <Route path='new-iqc/*' element={<NewIQCIndex />} />
             <Route path='lqc/*' element={<LQCIndex />} />
             <Route path='oqc/*' element={<OQCIndex />} />
             <Route path='iqc-proto2/*' element={<IQCProto2Index />} />

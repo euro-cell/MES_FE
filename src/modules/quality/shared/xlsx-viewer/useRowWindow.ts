@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
 import type { RefObject } from 'react';
-import type { Proto4Sheet } from './types';
+import type { XlsxSheet } from './types';
 
 // 화면에 보이는 행만 그리면 브라우저 찾기(Ctrl+F)가 화면 밖을 찾지 못하므로, 정말 느린 시트에만 적용한다.
 /** 행이 이보다 많으면서 */
@@ -29,7 +29,7 @@ export interface RowWindow {
  * 시트를 감싼 요소의 부모(스크롤 영역)를 보고 그릴 행 범위를 정한다.
  * 병합 셀이 잘리지 않도록 범위를 병합 영역 전체까지 넓힌다.
  */
-export function useRowWindow(sheet: Proto4Sheet, wrapRef: RefObject<HTMLDivElement | null>): RowWindow {
+export function useRowWindow(sheet: XlsxSheet, wrapRef: RefObject<HTMLDivElement | null>): RowWindow {
   const cells = sheet.rowCount * sheet.colCount;
   const partial = cells > HUGE_SHEET_CELLS || (sheet.rowCount > LARGE_SHEET_ROWS && cells > LARGE_SHEET_CELLS);
   const [view, setView] = useState({ first: 0, last: 100 });
