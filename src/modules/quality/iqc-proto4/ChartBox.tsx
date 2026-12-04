@@ -332,6 +332,8 @@ function ChartBox({ chart }: { chart: Proto4Chart }) {
       legend: {
         display: !!chart.legend,
         position: chart.legend ?? 'right',
+        // Chart.js는 좌우 범례 너비를 좁게 제한해 긴 이름의 끝이 잘린다. 차트 너비의 절반까지 허용한다.
+        ...((chart.legend === 'left' || chart.legend === 'right') && { maxWidth: chart.w / 2 }),
         labels: { usePointStyle: !isPie, boxHeight: 8 },
       },
       datalabels: {
