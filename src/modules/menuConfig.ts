@@ -28,12 +28,12 @@ export const MENU_CONFIG = {
     path: '/quality',
     sub: [
       { title: 'IQC', path: '/quality/iqc' },
-      { title: 'New IQC', path: '/quality/new-iqc' },
       { title: 'LQC', path: '/quality/lqc' },
       { title: 'OQC', path: '/quality/oqc' },
       { title: 'IQC Proto2', path: '/quality/iqc-proto2' },
       { title: 'IQC Proto3', path: '/quality/iqc-proto3' },
       { title: 'IQC Proto4', path: '/quality/iqc-proto4' },
+      { title: 'New IQC', path: '/quality/new-iqc' },
     ],
   },
 
