@@ -84,7 +84,8 @@ export function ColumnFilterDropdown<TData extends RowData>({
   };
 
   const apply = () => {
-    const selected = Array.from(pending);
+    // 검색 중이면 검색 결과 중 체크된 값만 적용 (엑셀 필터와 동일)
+    const selected = search ? filtered.filter(v => pending.has(v)) : Array.from(pending);
     column.setFilterValue(selected.length === allValues.length ? undefined : selected);
     setOpen(false);
   };
