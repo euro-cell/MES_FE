@@ -163,8 +163,20 @@ export default function InOutIndex() {
     await handleAddToTable();
   };
 
-  // 프로젝트가 선택되었는지 확인
+  // 생산 프로젝트가 선택되었는지 확인 (Model, Project No. 입력 잠금 기준)
   const isProjectSelected = projectList.includes(formData.projectName);
+
+  // 생산 프로젝트 + 셀 재고에 등록된 기존 프로젝트명
+  const projectNameOptions = [...new Set([...projectList, ...statistics.map(s => s.projectName)])];
+
+  // 선택한 프로젝트명의 기존 Project No.
+  const projectNoOptions = [
+    ...new Set(
+      statistics
+        .filter(s => s.projectName === formData.projectName && s.projectNo)
+        .map(s => s.projectNo as string)
+    ),
+  ];
 
   // Lot 입력 활성화 조건
   const isLotInputEnabled =
@@ -177,7 +189,8 @@ export default function InOutIndex() {
     <div className={styles.inOutContainer}>
       <InOutForm
         formData={formData}
-        projectList={projectList}
+        projectList={projectNameOptions}
+        projectNoList={projectNoOptions}
         storageUsage={storageUsage}
         showLotWarning={showLotWarning}
         isLotInputEnabled={isLotInputEnabled}

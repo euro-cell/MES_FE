@@ -5,6 +5,7 @@ import styles from '../../../../styles/stock/cell/InOut.module.css';
 interface InOutFormProps {
   formData: InOutFormData;
   projectList: string[];
+  projectNoList: string[];
   storageUsage: StorageUsageResponse;
   showLotWarning: boolean;
   isLotInputEnabled: boolean;
@@ -17,6 +18,7 @@ interface InOutFormProps {
 export default function InOutForm({
   formData,
   projectList,
+  projectNoList,
   storageUsage,
   showLotWarning,
   isLotInputEnabled,
@@ -201,9 +203,15 @@ export default function InOutForm({
                   name='projectNo'
                   value={formData.projectNo}
                   onChange={onInputChange}
-                  placeholder='Project No.'
+                  placeholder='Project No. 입력 또는 선택'
+                  list='projectNoList'
                   disabled={isProjectSelected}
                 />
+                <datalist id='projectNoList'>
+                  {projectNoList.map(no => (
+                    <option key={no} value={no} />
+                  ))}
+                </datalist>
               </div>
               <div className={styles.formGroup}>
                 <label>상세</label>
