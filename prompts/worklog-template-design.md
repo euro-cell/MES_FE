@@ -44,7 +44,7 @@
 - 일반 필드와 반복 블록의 기본값은 코드(`src/modules/worklog-settings/default-fields.constant.ts`, MES_BE)에 두고 서버 시작 시 없는 key만 추가한다. 설정 화면에서 바꾼 내용은 덮어쓰지 않는다. 양식 업로드와 매칭은 환경별로 등록한다.
 - 공통: manufactureDate, worker, line, plant, shift, writer, reviewer, approver, remark 등 WorklogBase 컬럼
 - 공통(읽기 전용): projectNo(프로젝트 No.). worklogs에 저장하지 않고 프로젝트 이름(projects.name)을 사용한다. 입력 화면은 읽기 전용으로 표시하고 저장 값은 받지 않으며, 내보내기에서 매칭된 칸에 기입한다.
-- 공정별: productionLot(생산 LOT, 필수). 한 장에 LOT를 여러 개 적는 코팅, 프레스, 슬리팅은 만들지 않고 반복 블록의 LOT 필드(coatingRecords.coatingLot, pressRecords.pressLot, slittingRecords.slittingLot)를 사용한다(5단계 LOT 추적 대상). 와인딩은 양식에 생산 LOT 칸이 없어 만들지 않으며 투입 LOT(windingRecords)만 기록한다. 투입 LOT, 양품/불량 수량 등 LOT 추적에 필요한 키는 해당 공정 작업 단계에서 추가한다.
+- 공정별: productionLot(생산 LOT, 필수). 한 장에 LOT를 여러 개 적는 코팅, 프레스, 슬리팅은 만들지 않고 반복 블록의 LOT 필드(coatingRecords.coatingLot, pressRecords.pressLot, slittingRecords.slittingLot)를 사용한다(5단계 LOT 추적 대상). 와인딩은 양식에 생산 LOT 칸이 없어 만들지 않으며 투입 LOT(windingRecords)만 기록한다. 조립(assembly)도 생산 LOT 칸이 없어 만들지 않으며, 세부 공정 6개((-) Tab Welding, Swaging, Beading, E/L Filling, (+) Tab Welding, Crimping & Sizing)의 Jelly Roll No와 수량을 고정 필드(예: swagingGoodQuantity)로 기록한다. 생산계획의 Ass'y_1, Ass'y_2 항목에 각각 Assembly를 지정한다. 투입 LOT, 양품/불량 수량 등 LOT 추적에 필요한 키는 해당 공정 작업 단계에서 추가한다.
 
 ## 흐름
 
@@ -108,8 +108,10 @@
 | Press | pressRecords[].pressLot | pressRecords[].coatingLot | pressQuantity (m) |
 | Slitting | slittingRecords[].slittingLot | slittingRecords[].inputLot | goodQuantity, defectQuantity (m) |
 | Winding | 없음 | windingRecords[].cathodeInputLot, anodeInputLot | goodQuantity (EA) |
+| Assembly | 없음 | 세부 공정별 {공정}JrNo (Jelly Roll No) | 세부 공정별 {공정}GoodQuantity, DefectQuantity (EA) |
 
 - 와인딩은 생산 LOT이 없어 계보의 끝은 와인딩 작업일지 한 건으로 표시한다.
+- 와인딩 양식에 Jelly Roll 번호 칸이 없어 와인딩과 조립은 아직 연결할 수 없다. 와인딩 양식에 Jelly Roll 번호를 추가할지, 조립의 JR No를 어떻게 적을지(같은 번호 반복 또는 공정별 범위) 5단계 시작 전에 정한다.
 - 입력 LOT을 못 찾으면 끊긴 연결로 표시하고 오류로 처리하지 않는다.
 
 ### BE

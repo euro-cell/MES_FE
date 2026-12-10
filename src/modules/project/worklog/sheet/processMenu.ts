@@ -1,7 +1,7 @@
 import { CATEGORIES } from '../processConfig';
 
 /** 조립 공정. 그 외 공정은 전극 공정으로 분류한다. */
-const ASSEMBLY_PROCESSES = ['winding'];
+const ASSEMBLY_PROCESSES = ['winding', 'assembly'];
 
 export const getSheetCategory = (processCode: string) => (ASSEMBLY_PROCESSES.includes(processCode) ? 'Assembly' : 'Electrode');
 
