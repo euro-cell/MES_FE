@@ -13,6 +13,8 @@ export interface ProjectProcesses {
   projectName: string;
   formFactor: string | null;
   processes: ProjectProcess[];
+  /** 작업일지 공정을 선택하지 않은 공정 템플릿 항목 */
+  unlinkedItems: { group: string; name: string }[];
 }
 
 export interface FormField {

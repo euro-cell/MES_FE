@@ -1,10 +1,19 @@
 import { lazy } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import SubmenuBar from '../../../../components/SubmenuBar';
 import styles from '../../../../styles/project/worklog/WorklogPage.module.css';
 import { useProjectProcesses } from './queries';
-import { getCategoryTitle, getSheetCategory, getSheetListPath } from './processMenu';
+import {
+  LEGACY_PROCESS_BY_CODE,
+  LEGACY_PROCESS_BY_ITEM,
+  getCategoryTitle,
+  getSheetCategory,
+  getSheetListPath,
+} from './processMenu';
+import { getProcessById } from '../processConfig';
+import type { ProjectProcess } from './sheetTypes';
 import SheetList from './SheetList';
+import WorklogList from '../WorklogList';
 
 const WorklogPage = lazy(() => import('../WorklogPage'));
 
@@ -12,6 +21,9 @@ const WorklogPage = lazy(() => import('../WorklogPage'));
 const SHEET_FORM_FACTOR = '원통형';
 
 const emptyStyle = { textAlign: 'center', padding: '40px', color: '#64748b' } as const;
+
+/** 공정 메뉴 한 칸. 새 작업일지 공정이거나, 작업일지 공정을 선택하지 않은 항목에 연결한 기존 작업일지 공정 */
+type MenuEntry = { id: string; title: string; category: string; sheet?: ProjectProcess; legacyId?: string };
 
 /** 프로젝트 타입에 따른 분기: 원통형이고 작업일지 공정이 있으면 새 화면, 그 외는 기존 화면 */
 export default function WorklogProjectRoute() {
@@ -24,15 +36,33 @@ export default function WorklogProjectRoute() {
   // 조회에 실패해도 기존 화면을 보여준다.
   if (!data || data.formFactor !== SHEET_FORM_FACTOR || data.processes.length === 0) return <WorklogPage />;
 
+  const entries: MenuEntry[] = data.processes.map(p => ({
+    id: p.code,
+    title: p.name,
+    category: getSheetCategory(p.code),
+    sheet: p,
+    legacyId: LEGACY_PROCESS_BY_CODE[p.code],
+  }));
+  for (const item of data.unlinkedItems ?? []) {
+    const legacy = getProcessById(LEGACY_PROCESS_BY_ITEM[item.name] ?? '');
+    if (!legacy || entries.some(e => e.id === legacy.id)) continue;
+    entries.push({ id: legacy.id, title: legacy.title, category: legacy.category, legacyId: legacy.id });
+  }
+
+  const listPath = (entry: MenuEntry) =>
+    entry.sheet ? getSheetListPath(projectId, entry.id) : `/project/log/${projectId}?category=${entry.category}&process=${entry.id}`;
+
   const category = searchParams.get('category');
-  const process = data.processes.find(p => p.code === searchParams.get('process'));
-  const categoryMenus = [...new Set(data.processes.map(p => getSheetCategory(p.code)))].map(id => ({
+  const processParam = searchParams.get('process');
+  // 기존 작업일지 화면은 돌아올 때 process=Binder처럼 대문자 id를 쓴다.
+  const entry = entries.find(e => e.id.toLowerCase() === processParam?.toLowerCase());
+  if (entry && (entry.id !== processParam || entry.category !== category)) return <Navigate to={listPath(entry)} replace />;
+
+  const categoryMenus = [...new Set(entries.map(e => e.category))].map(id => ({
     title: getCategoryTitle(id),
     path: `/project/log/${projectId}?category=${id}`,
   }));
-  const processMenus = data.processes
-    .filter(p => getSheetCategory(p.code) === category)
-    .map(p => ({ title: p.name, path: getSheetListPath(projectId, p.code) }));
+  const processMenus = entries.filter(e => e.category === category).map(e => ({ title: e.title, path: listPath(e) }));
 
   return (
     <div>
@@ -47,9 +77,18 @@ export default function WorklogProjectRoute() {
       {category && <SubmenuBar menus={processMenus} />}
 
       <div style={{ marginTop: '5px' }}>
-        {process && <SheetList key={process.code} projectId={projectId} process={process} />}
+        {entry?.sheet && <SheetList key={entry.id} projectId={projectId} process={entry.sheet} />}
+        {entry?.legacyId && (
+          <WorklogList
+            key={`legacy-${entry.id}`}
+            projectId={projectId}
+            processId={entry.legacyId}
+            processTitle={entry.title}
+            legacy={!!entry.sheet}
+          />
+        )}
         {!category && <div style={emptyStyle}>공정 카테고리를 선택하세요.</div>}
-        {category && !process && <div style={emptyStyle}>공정을 선택하면 작업일지 목록이 표시됩니다.</div>}
+        {category && !entry && <div style={emptyStyle}>공정을 선택하면 작업일지 목록이 표시됩니다.</div>}
       </div>
     </div>
   );

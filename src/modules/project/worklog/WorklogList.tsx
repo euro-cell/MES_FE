@@ -42,9 +42,11 @@ interface WorklogListProps {
   projectId: number;
   processId: string;
   processTitle: string;
+  /** 새 작업일지 화면 아래에 붙는 기존 양식 목록. 등록 버튼을 숨기고, 작업일지가 없으면 표시하지 않는다. */
+  legacy?: boolean;
 }
 
-export default function WorklogList({ projectId, processId, processTitle }: WorklogListProps) {
+export default function WorklogList({ projectId, processId, processTitle, legacy = false }: WorklogListProps) {
   const navigate = useNavigate();
   const [worklogs, setWorklogs] = useState<WorklogEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -361,23 +363,28 @@ export default function WorklogList({ projectId, processId, processTitle }: Work
     }
   };
 
-  if (loading) return <p>작업일지를 불러오는 중...</p>;
+  if (loading) return legacy ? null : <p>작업일지를 불러오는 중...</p>;
+  if (legacy && !fetchError && worklogs.length === 0) return null;
   if (fetchError) return <p style={{ textAlign: 'center', padding: '40px', color: '#ef4444' }}>서버와 연결할 수 없습니다.</p>;
 
   return (
     <div className={styles.worklogListContainer}>
       <div className={styles.header}>
-        <h3>{processTitle} 작업일지</h3>
+        <h3>
+          {processTitle} 작업일지{legacy && ' (기존 양식)'}
+        </h3>
         <div className={styles.headerButtons}>
           <button className={styles.downloadBtn} onClick={openModal}>
             📥 엑셀 다운로드
           </button>
-          <TooltipButton
-            label='등록'
-            variant='register'
-            solid
-            onClick={() => navigate(`/project/log/${projectId}/${processId.toLowerCase()}/register`)}
-          />
+          {!legacy && (
+            <TooltipButton
+              label='등록'
+              variant='register'
+              solid
+              onClick={() => navigate(`/project/log/${projectId}/${processId.toLowerCase()}/register`)}
+            />
+          )}
         </div>
       </div>
 
