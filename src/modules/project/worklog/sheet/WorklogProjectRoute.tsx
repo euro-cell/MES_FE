@@ -77,15 +77,9 @@ export default function WorklogProjectRoute() {
       {category && <SubmenuBar menus={processMenus} />}
 
       <div style={{ marginTop: '5px' }}>
-        {entry?.sheet && <SheetList key={entry.id} projectId={projectId} process={entry.sheet} />}
-        {entry?.legacyId && (
-          <WorklogList
-            key={`legacy-${entry.id}`}
-            projectId={projectId}
-            processId={entry.legacyId}
-            processTitle={entry.title}
-            legacy={!!entry.sheet}
-          />
+        {entry?.sheet && <SheetList key={entry.id} projectId={projectId} process={entry.sheet} legacyId={entry.legacyId} />}
+        {entry && !entry.sheet && entry.legacyId && (
+          <WorklogList key={`legacy-${entry.id}`} projectId={projectId} processId={entry.legacyId} processTitle={entry.title} />
         )}
         {!category && <div style={emptyStyle}>공정 카테고리를 선택하세요.</div>}
         {category && !entry && <div style={emptyStyle}>공정을 선택하면 작업일지 목록이 표시됩니다.</div>}

@@ -39,6 +39,21 @@ export const getWorklogs = async (projectId: number, processId: string): Promise
   return res.data;
 };
 
+/** 선택한 작업일지를 엑셀 파일 하나로 내보낸다. */
+export const exportWorklogs = async (
+  projectId: number,
+  processId: string,
+  worklogIds: number[],
+): Promise<{ blob: Blob; filename: string }> => {
+  const res = await axios.post(
+    `${API_BASE}/worklog/${processId.toLowerCase()}/export`,
+    { projectId, worklogIds },
+    { responseType: 'blob', timeout: 60000 },
+  );
+  const encoded = /filename="([^"]+)"/.exec(res.headers['content-disposition'] ?? '')?.[1];
+  return { blob: res.data, filename: encoded ? decodeURIComponent(encoded) : 'worklog.xlsx' };
+};
+
 // ============ Binder API ============
 
 export const getBinderTemplate = async (): Promise<ArrayBuffer> => {

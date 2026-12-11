@@ -1,6 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { getProjectProcesses, getSheetWorklog, getSheetWorklogs, getWorklogForm } from '../../../../api/project/worklogSheet';
 import { downloadTemplate, getMappings } from '../../../../api/project/worklogSettings';
+import {
+  deleteBinderWorklog,
+  deleteCoatingWorklog,
+  deletePressWorklog,
+  deleteSlurryWorklog,
+  getBinderWorklogs,
+  getCoatingWorklogs,
+  getPressWorklogs,
+  getSlurryWorklogs,
+} from '../../../../api/project/worklog';
 import { getEquipments, getLineEquipments } from '../../../../api/plant/EquipmentService';
 import { LABEL_CATEGORY_MAP, type CategoryLabel } from '../shared/processCategories';
 import { prepareWorkbook } from './excelModel';
@@ -16,6 +26,34 @@ export const useProjectProcesses = (projectId: number) =>
     // 설정 페이지나 생산계획에서 바꾼 내용이 바로 반영되게 한다.
     staleTime: 0,
   });
+
+/** 새 작업일지 목록에 함께 보여주는 기존 양식 작업일지 */
+export type LegacyWorklog = { id: number; workDate: string; round: number; writer: string; electrodeType?: string | null };
+
+const LEGACY_WORKLOG_API: Record<
+  string,
+  { list: (projectId: number) => Promise<LegacyWorklog[]>; remove: (projectId: number, worklogId: number) => Promise<void> }
+> = {
+  Binder: { list: getBinderWorklogs, remove: deleteBinderWorklog },
+  Slurry: { list: getSlurryWorklogs, remove: deleteSlurryWorklog },
+  Coating: { list: getCoatingWorklogs, remove: deleteCoatingWorklog },
+  Press: { list: getPressWorklogs, remove: deletePressWorklog },
+};
+
+export const legacyKeys = {
+  list: (projectId: number, legacyId: string) => ['worklogSheet', 'legacy', projectId, legacyId] as const,
+};
+
+export const useLegacyWorklogs = (projectId: number, legacyId: string | undefined) =>
+  useQuery({
+    queryKey: legacyKeys.list(projectId, legacyId ?? ''),
+    queryFn: () => LEGACY_WORKLOG_API[legacyId!].list(projectId),
+    enabled: !!legacyId && legacyId in LEGACY_WORKLOG_API,
+    staleTime: 0,
+  });
+
+export const deleteLegacyWorklog = (projectId: number, legacyId: string, worklogId: number) =>
+  LEGACY_WORKLOG_API[legacyId].remove(projectId, worklogId);
 
 export const useSheetWorklogs = (projectId: number, processCode: string) =>
   useQuery({
