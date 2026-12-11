@@ -4,6 +4,8 @@ import type { FieldType } from '../../worklog-settings/worklogSettingsTypes';
 export interface ProjectProcess {
   code: string;
   name: string;
+  /** 공정 템플릿에서의 순서. 메뉴 정렬에 쓴다. */
+  order: number;
   types: string[];
   hasActiveTemplate: boolean;
 }
@@ -14,7 +16,7 @@ export interface ProjectProcesses {
   formFactor: string | null;
   processes: ProjectProcess[];
   /** 작업일지 공정을 선택하지 않은 공정 템플릿 항목 */
-  unlinkedItems: { group: string; name: string }[];
+  unlinkedItems: { group: string; name: string; order: number }[];
 }
 
 export interface FormField {

@@ -23,7 +23,7 @@ const SHEET_FORM_FACTOR = '원통형';
 const emptyStyle = { textAlign: 'center', padding: '40px', color: '#64748b' } as const;
 
 /** 공정 메뉴 한 칸. 새 작업일지 공정이거나, 작업일지 공정을 선택하지 않은 항목에 연결한 기존 작업일지 공정 */
-type MenuEntry = { id: string; title: string; category: string; sheet?: ProjectProcess; legacyId?: string };
+type MenuEntry = { id: string; title: string; category: string; order: number; sheet?: ProjectProcess; legacyId?: string };
 
 /** 프로젝트 타입에 따른 분기: 원통형이고 작업일지 공정이 있으면 새 화면, 그 외는 기존 화면 */
 export default function WorklogProjectRoute() {
@@ -40,14 +40,17 @@ export default function WorklogProjectRoute() {
     id: p.code,
     title: p.name,
     category: getSheetCategory(p.code),
+    order: p.order,
     sheet: p,
     legacyId: LEGACY_PROCESS_BY_CODE[p.code],
   }));
   for (const item of data.unlinkedItems ?? []) {
     const legacy = getProcessById(LEGACY_PROCESS_BY_ITEM[item.name] ?? '');
     if (!legacy || entries.some(e => e.id === legacy.id)) continue;
-    entries.push({ id: legacy.id, title: legacy.title, category: legacy.category, legacyId: legacy.id });
+    entries.push({ id: legacy.id, title: legacy.title, category: legacy.category, order: item.order, legacyId: legacy.id });
   }
+  // 공정 템플릿 순서대로 메뉴를 보여준다.
+  entries.sort((a, b) => a.order - b.order);
 
   const listPath = (entry: MenuEntry) =>
     entry.sheet ? getSheetListPath(projectId, entry.id) : `/project/log/${projectId}?category=${entry.category}&process=${entry.id}`;
