@@ -12,7 +12,7 @@ Eurocell 배터리 셀 제조 실행 시스템(MES)의 프론트엔드입니다.
 - **테이블**: TanStack React Table v8 + Virtual
 - **차트**: Chart.js v4, react-chartjs-2, chartjs-plugin-annotation, chartjs-plugin-datalabels
 - **엑셀 내보내기**: ExcelJS + file-saver
-- **스프레드시트(IQC)**: Univer (`@univerjs/presets`, preset-sheets-core, preset-sheets-drawing)
+- **엑셀 뷰어(IQC)**: 자체 구현 (백엔드가 xlsx를 JSON으로 변환, 프론트가 HTML 표로 렌더링)
 - **PDF 뷰어**: react-pdf
 - **날짜**: react-datepicker, date-fns
 - **알림**: react-hot-toast
