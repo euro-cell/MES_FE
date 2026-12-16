@@ -23,7 +23,7 @@ function toRows(sheets: SheetWorklogSummary[], legacies: LegacyWorklog[]): Row[]
       date: w.manufactureDate,
       round: sheets.filter(s => s.manufactureDate === w.manufactureDate && s.id <= w.id).length,
       writer: w.writer ?? '',
-      electrode: '-',
+      electrode: w.electrodeType ?? '-',
       form: `v${w.version}`,
     })),
     ...legacies.map(w => ({
@@ -58,8 +58,8 @@ export default function SheetList({ projectId, process, legacyId }: SheetListPro
   const [downloading, setDownloading] = useState(false);
   const base = `/project/log/${projectId}/sheet/${process.code}`;
   const legacyBase = `/project/log/${projectId}/${legacyId?.toLowerCase()}`;
-  // 기존 양식 작업일지가 있는 공정(바인더~프레스)은 음/양극 구분이 있다.
-  const showElectrode = !!legacyId;
+  // 전극 공정(바인더~슬리팅)은 음/양극 구분이 있다.
+  const showElectrode = !!legacyId || process.code === 'slitting';
 
   const handleDelete = async (row: Row) => {
     if (!confirm('작업일지를 삭제하시겠습니까?')) return;

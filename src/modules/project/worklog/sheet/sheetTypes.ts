@@ -65,6 +65,8 @@ export interface SheetWorklogSummary {
   manufactureDate: string;
   /** 단일 생산 LOT가 없는 공정(코팅)은 null */
   productionLot: string | null;
+  /** LOT 번호로 판단한 음/양극. 판단할 수 없으면 null */
+  electrodeType: '양극' | '음극' | null;
   worker: string;
   writer: string | null;
   version: number;
