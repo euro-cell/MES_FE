@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { getMaterialLots } from '../../../../api/material';
 import { getSheetWorklog, getSheetWorklogs } from '../../../../api/project/worklogSheet';
 import { slotId, type SheetCell, type SlotValues } from './formModel';
+import { applyLotInfo } from './lotInfo';
 
 const FOIL_TYPES = ['Al Foil', 'Cu Foil'];
 const FOIL_TYPE = slotId('materialType', 0);
@@ -101,13 +102,8 @@ export function useCoatingAutoFill(
     if (id === FOIL_TYPE && value !== values[FOIL_TYPE]) {
       setValues(prev => ({ ...prev, [FOIL_LOT]: '', [slotId('manufacturer', 0)]: '', [slotId('spec', 0)]: '' }));
     } else if (id === FOIL_LOT) {
-      const lot = foilLots.data?.find(l => l.lot === splitLots(value)[0]);
-      if (!lot) return;
-      setValues(prev => ({
-        ...prev,
-        [slotId('manufacturer', 0)]: lot.manufacturer ?? '',
-        [slotId('spec', 0)]: lot.spec ?? '',
-      }));
+      const prevLot = splitLots(values[FOIL_LOT])[0] ?? '';
+      setValues(prev => applyLotInfo(prev, 0, foilLots.data ?? [], prevLot, splitLots(value)[0] ?? ''));
     } else if (id === SLURRY_LOT) {
       const first = splitLots(value)[0];
       if (first && first !== splitLots(values[SLURRY_LOT])[0]) void fillFromSlurry(first);
