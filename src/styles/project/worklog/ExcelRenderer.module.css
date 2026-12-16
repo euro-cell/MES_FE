@@ -189,3 +189,13 @@
   gap: 4px;
   flex-wrap: wrap;
 }
+
+.multiSelectInput {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-bottom: 1px solid #e2e8f0;
+  outline: none;
+  font-size: 13px;
+}

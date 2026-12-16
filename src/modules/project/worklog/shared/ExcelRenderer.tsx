@@ -149,6 +149,7 @@ function MultiSelectDropdown({
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const id = useId();
+  const [draft, setDraft] = useState('');
 
   const selected = useMemo(() => (value ? value.split(',').map(v => v.trim()).filter(Boolean) : []), [value]);
 
@@ -157,6 +158,13 @@ function MultiSelectDropdown({
       ? selected.filter(v => v !== option)
       : [...selected, option];
     onChange(next.join(', '));
+  };
+
+  /** 목록에 없는 값을 직접 입력해 선택값에 더한다. */
+  const addDraft = () => {
+    const text = draft.trim();
+    setDraft('');
+    if (text && !selected.includes(text)) onChange([...selected, text].join(', '));
   };
 
   // 외부 클릭 시 닫기
@@ -184,6 +192,20 @@ function MultiSelectDropdown({
       </button>
       {open && (
         <div className={styles.multiSelectDropdown}>
+          <input
+            type='text'
+            className={styles.multiSelectInput}
+            placeholder='직접 입력 후 Enter'
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              e.stopPropagation();
+              addDraft();
+            }}
+            onBlur={addDraft}
+          />
           {options.map(option => (
             <label key={option} className={styles.multiSelectOption}>
               <input
